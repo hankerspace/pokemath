@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/style.css"
+        ],
+        "createdAt": "2026-12-24T12:53:22.186Z",
+        "reason": "Codex après contrôle des rendus sur ordinateur et mobile : les sept ombres internes dessinent les reliefs en pixel art des commandes, panneaux de PV, jauges, zone de calcul, compteur de tour et fenêtres du jeu."
+      }
+    ]
+  }
+}
