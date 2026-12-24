@@ -40,7 +40,17 @@ Les 25 premiers Pokémon sont accessibles dès le départ. Pikachu, le n° 025, 
 
 Le plafond de la classe s'applique aussi aux compagnons. Par exemple, après une victoire en CM2, les 151 Pokémon deviennent accessibles. En revenant au CP, seuls les 40 premiers restent jouables. Les captures suivantes restent enregistrées et redeviennent disponibles dans une classe adaptée.
 
-Chaque classe comporte **trois niveaux de calcul**. L'enfant gagne une médaille s'il réussit du premier coup, sans indice, au moins deux tours sur trois ou trois tours sur quatre. Deux médailles débloquent le deuxième niveau et quatre le troisième. Changer de classe relance le combat. Les niveaux acquis restent mémorisés séparément.
+## Une difficulté qui s'adapte
+
+Chaque classe a **trois niveaux de calcul**. Pokémath garde les cinq dernières questions résolues dans chaque classe. À la fin du combat, il ajuste le niveau pour le duel suivant.
+
+- **Quatre réussites sur cinq** dès le premier essai, sans demander d'indice, font monter d'un niveau.
+- **Des erreurs sur deux questions différentes** font descendre d'un niveau. Plusieurs essais sur la même question comptent une seule fois.
+- Dans les autres cas, l'enfant reste au même niveau. Un indice demandé sans erreur ne fait pas baisser le niveau. Écouter la question et prendre son temps ne coûtent rien.
+
+Dès la deuxième question avec une erreur, un coup de pouce apparaît au tour suivant, même au niveau 1. L'enfant peut le voir et l'écouter. L'aide s'efface après deux réponses de suite réussies du premier coup sans demander d'indice.
+
+Le niveau est visible dans **Réglages → Ma progression**. L'enfant conserve sa classe, ses captures et ses médailles. Il gagne une médaille en réussissant du premier coup sans demander d'indice au moins deux tours sur trois ou trois tours sur quatre.
 
 Les [repères pédagogiques et les liens vers les programmes français](docs/progression.md) expliquent les choix d'exercices.
 
@@ -56,7 +66,7 @@ La sauvegarde utilise `localStorage`. Elle appartient au navigateur et à l'adre
 2. Sur l'appareil de destination, ouvrir le même menu et choisir « Charger un fichier ».
 3. Vérifier la classe, le tour, les Pokémon et les étoiles avant de sélectionner « Charger cette partie ». Il est possible de télécharger la partie actuelle avant de la remplacer.
 
-La sauvegarde contient aussi les médailles, le compagnon, l'adversaire et les essais déjà faits. Le fichier est lu sur l'appareil. Un fichier incompatible laisse la partie intacte. La préférence de lecture automatique reste propre au navigateur.
+La sauvegarde contient aussi les médailles, le compagnon, l'adversaire, les essais déjà faits et les derniers résultats par classe. Les anciennes parties reprennent au niveau correspondant aux médailles déjà gagnées. Le fichier est lu sur l'appareil. Un fichier incompatible laisse la partie intacte. La préférence de lecture automatique reste propre au navigateur.
 
 ## Développer et vérifier
 

@@ -8,6 +8,7 @@ function restore(data: unknown): Save {
   // Only game fields are retained. The source device may have a different clock.
   const { grade, wins, medals, stars, partner, friends, target, turn, independent, helped, tried, retryAt } = data
   return { grade, wins, medals, stars, partner, friends, target, turn, independent, helped, tried,
+    progress: data.progress?.map(({ rank, recent, helpLeft }) => ({ rank, recent, helpLeft })),
     retryAt: retryAt === undefined ? undefined : Math.min(retryAt, Date.now() + pauseMs) }
 }
 

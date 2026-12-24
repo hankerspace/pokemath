@@ -8,6 +8,13 @@ export const levels = [
   { title: 'CM2', age: '10–11', cap: 151, detail: 'Fractions et calculs en plusieurs étapes', limits: [120, 160, 200] },
 ] as const
 
+type Outcome = 'correct' | 'hint' | 'mistake'
+interface Progress {
+  rank: number
+  recent: Outcome[]
+  helpLeft: number
+}
+
 export interface Save {
   grade: Grade
   wins: number[]
@@ -21,13 +28,21 @@ export interface Save {
   helped: boolean
   tried?: number[]
   retryAt?: number
+  progress?: Progress[]
 }
 
 export function start(): Save {
   return {
     grade: 2, wins: levels.map(() => 0), medals: levels.map(() => 0), stars: 0,
     partner: 25, friends: [25], turn: 0, independent: 0, helped: false,
+    progress: levels.map(() => initialProgress(0)),
   }
+}
+
+function validProgress(p: Progress) {
+  return p && [1, 2, 3].includes(p.rank) && [0, 1, 2].includes(p.helpLeft)
+    && Array.isArray(p.recent) && p.recent.length <= 5
+    && p.recent.every(result => ['correct', 'hint', 'mistake'].includes(result))
 }
 
 export function isSave(data: unknown): data is Save {
@@ -37,6 +52,8 @@ export function isSave(data: unknown): data is Save {
   const counts = (ns: number[]) => Array.isArray(ns) && ns.length === levels.length && ns.every(valid)
   const isPokemon = (n: number) => valid(n) && n > 0 && n <= 151
   if (!valid(p.grade) || p.grade >= levels.length || !counts(p.wins) || !counts(p.medals)) return false
+  if (p.progress !== undefined && (!Array.isArray(p.progress)
+    || p.progress.length !== levels.length || !p.progress.every(validProgress))) return false
   if (!valid(p.turn)) return false
   const problem = currentDuel(p).problems[p.turn]
   if (!problem) return false
@@ -143,10 +160,42 @@ export function rankFor(medals: number) {
   return Math.min(3, 1 + Math.floor(medals / 2))
 }
 
-export function duel(grade: Grade, wins: number, medals: number) {
+// Older saves derived difficulty from medals. Keep their duel and its answer positions intact.
+function initialProgress(medals: number): Progress {
+  return { rank: rankFor(medals), recent: [], helpLeft: 0 }
+}
+
+export function progressFor(save: Save) {
+  return save.progress?.[save.grade] ?? initialProgress(save.medals[save.grade])
+}
+
+function adjustDifficulty(save: Save, last: boolean) {
+  const progress = save.progress ? [...save.progress] : save.medals.map(initialProgress)
+  const previous = progress[save.grade]
+  // Count a question once, including when several attempts were needed to solve it.
+  const outcome: Outcome = save.tried?.length ? 'mistake' : save.helped ? 'hint' : 'correct'
+  const recent = [...previous.recent, outcome].slice(-5)
+  const struggling = recent.filter(result => result === 'mistake').length >= 2
+  let helpLeft = previous.helpLeft
+  if (outcome === 'correct') helpLeft = Math.max(0, helpLeft - 1)
+  else if (helpLeft || (outcome === 'mistake' && struggling)) helpLeft = 2
+
+  // Extra guidance can change every turn. Changing the numbers mid-duel would also
+  // change the Pokémon's HP and sometimes the number of turns.
+  let rank = previous.rank
+  if (last) {
+    if (struggling) rank = Math.max(1, rank - 1)
+    else if (recent.length === 5 && recent.filter(result => result === 'correct').length >= 4) {
+      rank = Math.min(3, rank + 1)
+    }
+  }
+  progress[save.grade] = { rank, recent: rank === previous.rank ? recent : [], helpLeft }
+  return progress
+}
+
+export function duel(grade: Grade, wins: number, medals: number, rank = rankFor(medals)) {
   const roll = dice(1723 + grade * 800 + wins * 10717 + medals * 53)
   const pick = (items: number[]) => items[roll(0, items.length - 1)]
-  const rank = rankFor(medals)
   const maxHealth = levels[grade].limits[rank - 1]
   const problems: Problem[] = []
   function add(kind: Kind, before: number, power: number, hits = 1, fraction?: Problem['fraction']) {
@@ -161,7 +210,7 @@ export function duel(grade: Grade, wins: number, medals: number) {
   // Construct attacks backwards so small children always get complete groups.
   const combo = grade >= 3 || (grade === 2 && rank >= 2)
   const mixed = grade === 5 || (grade >= 3 && rank === 3)
-  const first = grade === 2 && wins === 0
+  const first = grade === 2 && wins === 0 && rank === 1
   const withRemainder = grade === 4 && wins === 0
   const lastPower = withRemainder ? 5 : first ? 2 : grade === 0 ? 1
     : grade === 1 ? pick(rank === 1 ? [1] : rank === 2 ? [2] : [2, 3, 5])
@@ -196,7 +245,7 @@ export function duel(grade: Grade, wins: number, medals: number) {
   return { rank, maxHealth, enemyHealth, counter, problems }
 }
 
-export const currentDuel = (save: Save) => duel(save.grade, save.wins[save.grade], save.medals[save.grade])
+export const currentDuel = (save: Save) => duel(save.grade, save.wins[save.grade], save.medals[save.grade], progressFor(save).rank)
 
 export const pauseMs = 5000
 
@@ -217,7 +266,7 @@ export function advance(save: Save): Save {
   const last = save.turn === currentDuel(save).problems.length - 1
   const independent = save.independent + Number(!save.helped)
   const updated = { ...save, stars: save.stars + 1, turn: save.turn + 1, helped: false, independent,
-    tried: undefined, retryAt: undefined }
+    tried: undefined, retryAt: undefined, progress: adjustDifficulty(save, last) }
   if (last) {
     const opponent = nextOpponent(save)
     updated.target = undefined

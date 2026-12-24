@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
-import { levels, duel, type Grade } from '../src/game.ts'
+import { levels, duel, currentDuel, attempt, start, type Grade } from '../src/game.ts'
 
 const url = pathToFileURL(resolve('dist/index.html')).href
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true })
@@ -154,6 +154,51 @@ test('Deux erreurs en GS, pause conservée, réponse libre et reprise du duel', 
   await expect(page.locator('.answer')).toHaveCount(3)
 })
 
+test('Le niveau s’adapte en CE1 et le coup de pouce apparaît puis s’efface en cours de duel', async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  let save = start()
+  const solve = async (mistake = false) => {
+    const p = currentDuel(save).problems[save.turn]
+    if (mistake) {
+      const wrong = p.options.find(n => n !== p.answer)!
+      await button(page, String(wrong)).click()
+      save = attempt(save, wrong)
+    }
+    await button(page, String(p.answer)).click()
+    save = attempt(save, p.answer)
+  }
+  const next = () => page.locator('.next').click()
+  for (let i=0; i<6; i++) {
+    await solve()
+    if (i===5) await expect(page.locator('.award')).toContainText('Tu passes au niveau supérieur')
+    await next()
+  }
+  await expect(page.locator('.ally .rank')).toHaveText('Niv. 2')
+  await expect(page.locator('.ally .health')).toContainText('40/40')
+  await solve(true)
+  await next()
+  await expect(page.locator('.auto-help')).toHaveCount(0)
+  await solve(true)
+  await next()
+  await page.reload()
+  await expect(page.locator('.auto-help')).toContainText('Additionne')
+  await expect(page.locator('.hint-button')).toBeInViewport({ratio:1})
+  await expect(page.locator('.ally .rank')).toHaveText('Niv. 2')
+  await snap(page,'aide-calcul')
+  await solve()
+  await next()
+  await expect(page.locator('.auto-help')).toContainText('Compte les flèches')
+  await solve()
+  await expect(page.locator('.award')).toContainText('nombres plus petits')
+  await next()
+  await expect(page.locator('.auto-help')).toHaveCount(0)
+  await expect(page.locator('.ally .rank')).toHaveText('Niv. 1')
+  await expect(page.locator('.ally .health')).toContainText('20/20')
+  await button(page,/Réglages/).click()
+  await page.getByText('Ma progression · Niveau 1 sur 3').click()
+  await expect(page.getByText(/En CE1, tu as gagné/)).toContainText('3 combats et 2 médailles')
+})
+
 test('Télécharger et charger une sauvegarde après prévisualisation',async ({page}) => {
   async function backup() {
     await button(page,/Réglages/).click()
@@ -219,9 +264,15 @@ test('Lecture de la question, arrêt, lecture automatique et indice local', asyn
   await button(page,'Un indice').click()
   await expect.poll(async () => (await log()).at(-1)).toContain('Compte les cœurs')
   await button(page,'Fermer').click()
+  await button(page,'1').click()
   await button(page,'2').click()
   await button(page,'Tour suivant').click()
   await expect.poll(async () => (await log()).at(-1)).toContain('Ta potion')
+  await button(page,'7').click()
+  await button(page,'6').click()
+  await button(page,'Tour suivant').click()
+  await expect(page.locator('.auto-help')).toContainText('Compte les cœurs')
+  await expect.poll(async () => (await log()).at(-1)).toContain('Il faut un coup pour chaque cœur')
 })
 
 test('Sans voix française locale, le jeu reste accessible', async ({page}) => {

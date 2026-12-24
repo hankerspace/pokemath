@@ -17,9 +17,27 @@ Les âges indiqués sont des repères. La classe et l'aisance de l'enfant guiden
 
 En GS, au CP, au CE1 et au CE2, les dégâts du dernier tour partagent exactement les PV restants. En CM1 et CM2, le dernier coup peut dépasser les PV restants. La barre s'arrête à zéro. Le nombre de coups est celui qui suffit pour atteindre zéro, y compris si un dernier coup partiel est nécessaire.
 
+## Comment la difficulté s'ajuste
+
+Le jeu garde les cinq derniers résultats de chaque classe. Il distingue une réussite au premier essai sans demander d'indice, une réussite avec un indice demandé et une réponse corrigée après une ou plusieurs erreurs. Le temps de réflexion et la lecture à voix haute n'interviennent pas.
+
+À chaque question résolue, si deux questions distinctes ont posé problème, le jeu propose une aide dès le tour suivant. Par exemple, pour trois coups de 2 PV, il affiche « 2 + 2 + 2 = ? ». Deux réussites de suite au premier essai sans demander d'indice suffisent pour retirer cette aide.
+
+À la fin de chaque duel, le jeu regarde les résultats les plus récents pour choisir le prochain niveau.
+
+| Résultats au niveau actuel | Combat suivant |
+| --- | --- |
+| Au moins quatre réussites au premier essai sans demander d'indice sur cinq questions | Un niveau plus haut, au maximum 3 |
+| Au moins deux questions avec erreur parmi les cinq dernières, même si moins de cinq questions ont été jouées | Un niveau plus bas, au minimum 1 |
+| Autres cas | Même niveau |
+
+Après un changement de niveau, le jeu repart avec un historique vide pour éviter de compter deux fois les mêmes erreurs ou réussites. L'aide en cours reste disponible. En CE1, par exemple, passer du niveau 2 au niveau 1 ramène le plafond de 40 à 20 PV et retire le tour de multiplication. Les PV restent cohérents pendant tout le duel.
+
+Ces seuils sont des choix de jeu. La classe reste celle choisie dans les réglages. Un changement de classe relance le combat et chaque classe retrouve son propre niveau au retour.
+
 ## Lire les résultats
 
-Une étoile indique qu'un problème a été résolu. Une médaille indique que la majorité des réponses du duel ont été trouvées dès le premier essai, sans indice. Elle encourage l'autonomie sans empêcher l'enfant de capturer son adversaire avec de l'aide. Deux médailles font progresser d'un niveau, dans la limite de trois niveaux par classe.
+Une étoile indique qu'un problème a été résolu. Une médaille indique que la majorité des réponses du duel ont été trouvées dès le premier essai, sans demander d'indice. L'enfant conserve ses récompenses et ses captures même quand les calculs deviennent plus simples.
 
 Un adulte peut demander « Comment as-tu trouvé ? », faire compter les flèches d'un indice ou demander pourquoi deux coups de 5 ne suffisent pas pour 12 PV. Le temps de réponse ne compte pas.
 

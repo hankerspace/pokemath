@@ -1,9 +1,8 @@
-import { equation, steps, type Problem } from './game.ts'
+import { equation, progressFor, steps, type Problem, type Save } from './game.ts'
 import { Pixel } from './Pixel'
 import { useEffect, useState } from 'react'
 import { hint, question } from './narration.ts'
 import { Reader } from './Reader'
-import type { Save } from './game.ts'
 
 function Hearts({ count, removed = 0, added = 0 }: { count: number, removed?: number, added?: number }) {
   return <div className="hearts" aria-hidden="true">
@@ -120,14 +119,19 @@ interface ChallengeProps {
 export function Challenge({ problem, name, save, auto, visible, onAnswer, onHint }: ChallengeProps) {
   const tried = save.tried ?? []
   const guided = tried.length >= 2
+  const extraHelp = progressFor(save).helpLeft > 0
   const easy = save.grade === 0
   const [story, ask] = question(problem, name, easy)
-  const text = [story, ask, guided ? hint(problem) + ' Utilise les boutons moins et plus, puis valide.' : ''].join(' ').trim()
+  const text = [story, ask, guided || extraHelp ? hint(problem) : '',
+    guided ? 'Utilise les boutons moins et plus, puis valide.' : ''].filter(Boolean).join(' ')
   return <>
     <Prompt story={story} ask={ask} kind={problem.kind}/>
     {guided ? <Guided problem={problem} retryAt={save.retryAt ?? 0} onAnswer={onAnswer}/> :
       <>
-        {easy && <Illustration problem={problem}/>}
+        {extraHelp ? <div className="auto-help">
+          <div className="guide-picture"><Illustration problem={problem}/></div>
+          <p>{hint(problem)}</p>
+        </div> : easy && <Illustration problem={problem}/>}
         <div className="choices" role="group" aria-label="Choisis ta réponse">
           {problem.options.map(n => (
             <button key={n} className="answer chunky" disabled={tried.includes(n)} onClick={() => onAnswer(n)}>
@@ -151,13 +155,13 @@ interface ResultProps {
   counter: number
   discovered: boolean
   medal: boolean
-  promoted: boolean
+  rankChange: number
   unlocked?: number
   complete: boolean
   onNext: () => void
 }
 
-export function Result({ problem, opponent, counter, discovered, medal, promoted, unlocked, complete, onNext }: ResultProps) {
+export function Result({ problem, opponent, counter, discovered, medal, rankChange, unlocked, complete, onNext }: ResultProps) {
   const victory = problem.kind === 'finish'
   const messages = {
     hit: `${opponent} riposte et te retire ${counter} PV.`,
@@ -171,9 +175,11 @@ export function Result({ problem, opponent, counter, discovered, medal, promoted
     <h1>{victory ? 'Victoire !' : 'Bravo !'} <span>+1 <Pixel name="star" size={24}/></span></h1>
     <div className="solution">{equation(problem)}</div>
     <p>{messages[problem.kind]}</p>
-    {victory && (complete || unlocked || medal) && <p className="award">
+    {victory && (complete || unlocked || medal || rankChange !== 0) && <p className="award">
       {complete ? 'Pokédex complet ! Les 151 Pokémon sont à toi.' : unlocked ? `Pokédex débloqué jusqu’au n° ${unlocked} !` :
-        promoted ? 'Médaille gagnée et niveau supérieur débloqué !' : 'Tu gagnes une médaille !'}
+        medal ? 'Tu gagnes une médaille !' : ''}
+      {rankChange > 0 && ' Tu passes au niveau supérieur !'}
+      {rankChange < 0 && ' On continue avec des nombres plus petits.'}
     </p>}
     <button className="next chunky" onClick={onNext}>{victory ? 'Nouveau combat' : 'Tour suivant'} <Pixel name="arrow" size={20}/></button>
   </div>

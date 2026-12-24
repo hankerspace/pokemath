@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { Arena, Sprite, type Phase } from './Arena'
 import { Pixel, type Icon } from './Pixel'
 import { Challenge, Hint, Result } from './Challenge'
-import { attempt, availableLimit, changeGrade, choosePokemon, currentDuel, groupFor, levels, nextOpponent, rankFor, type Grade, type Save } from './game.ts'
+import { attempt, availableLimit, changeGrade, choosePokemon, currentDuel, groupFor, levels, nextOpponent, progressFor, type Grade, type Save } from './game.ts'
 import { pokedex, pokemon } from './team.ts'
 import { loadGame, storeGame } from './save.ts'
 import { Backup } from './Backup'
@@ -51,7 +51,7 @@ interface SettingsProps {
 
 function Settings({ save, changeGrade, stored, reading, backup }: SettingsProps) {
   const medals = save.medals[save.grade]
-  const rank = rankFor(medals)
+  const { rank, helpLeft } = progressFor(save)
   return <>
     <div className="settings-tools">
       <button role="switch" aria-checked={reading.auto} onClick={reading.toggle}>
@@ -74,8 +74,10 @@ function Settings({ save, changeGrade, stored, reading, backup }: SettingsProps)
     <details>
       <summary>Ma progression · Niveau {rank} sur 3</summary>
       <p>En {levels[save.grade].title}, tu as gagné {save.wins[save.grade]} combat{save.wins[save.grade] > 1 ? 's' : ''} et {medals} médaille{medals > 1 ? 's' : ''}.</p>
-      <p>Pour gagner une médaille, trouve la réponse du premier coup et sans indice à au moins 2 tours sur 3 ou 3 tours sur 4.</p>
-      <p>{rank < 3 ? (medals % 2 ? 'Encore une médaille pour passer au niveau suivant !' : 'Deux médailles pour passer au niveau suivant !') : 'Tu as atteint le dernier niveau de cette classe !'}</p>
+      <p>Après chaque combat, le jeu regarde tes 5 dernières questions. Avec 4 bonnes réponses du premier coup sans demander d’indice, tu montes d’un niveau, jusqu’au niveau 3.</p>
+      <p>Des erreurs sur 2 questions différentes ? Les calculs deviennent plus simples, jusqu’au niveau 1. Tu gardes toutes tes récompenses.</p>
+      {helpLeft > 0 && <p>Tu as un coup de pouce. Il disparaît après 2 réussites de suite du premier coup sans demander d’indice.</p>}
+      <p>Pour gagner une médaille, réussis du premier coup sans demander d’indice au moins 2 tours sur 3 ou 3 tours sur 4.</p>
     </details>
     <details>
       <summary>Comment jouer ?</summary>
@@ -214,7 +216,7 @@ function App() {
               discovered={!save.friends.includes(enemyId)} medal={current.medals[save.grade] > save.medals[save.grade]}
               unlocked={availableLimit(current) > availableLimit(save) ? availableLimit(current) : undefined}
               complete={current.friends.length === pokedex.length}
-              promoted={rankFor(current.medals[save.grade]) > battle.rank} onNext={() => resume(current)}/>}
+              rankChange={progressFor(current).rank - battle.rank} onNext={() => resume(current)}/>}
       </div>
     </section>
     {panel === 'hint' && <Modal title="Un indice" icon="bulb" close={close}>
