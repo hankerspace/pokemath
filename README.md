@@ -31,6 +31,12 @@ Le Pokédex indique la capacité principale de chacun des 151 Pokémon. Selon le
 
 Le jeu associe 73 capacités offensives à 32 familles d'effets dessinés pour Pokémath. Les dégâts et le nombre d'attaques dépendent du problème de maths et du niveau de l'enfant. Avec la réduction des animations activée sur l'appareil, le nom de la capacité reste affiché et les PV changent directement.
 
+## Régler les bruitages
+
+Chaque attaque a son propre son. Le bruitage suit le mouvement et marque l'impact au moment où les PV diminuent, y compris pour les ripostes et chaque coup d'une série. En mode mouvement réduit, une série ne joue qu'un seul son.
+
+Les bruitages sont activés au départ. Pour les couper, ouvre **Réglages → Effets sonores**. La coupure est immédiate et le navigateur garde ce choix. Le bouton « Écouter » et la lecture automatique restent indépendants.
+
 ## Débloquer les six groupes
 
 Les 25 premiers Pokémon sont accessibles dès le départ. Pikachu, le n° 025, est le premier compagnon. Pour ouvrir les groupes suivants, il faut **gagner un duel** dans la classe correspondante ou une classe supérieure. Choisir la classe dans le menu ne suffit pas.
@@ -62,7 +68,7 @@ Les [repères pédagogiques et les liens vers les programmes français](docs/pro
 
 ## Jouer hors connexion
 
-Le fichier construit `dist/index.html` contient le code, les images et les polices. On peut le copier et l'ouvrir directement dans un navigateur. Les énoncés sont calculés localement. Le jeu n'utilise ni compte, ni serveur de jeu, ni appel à un service externe.
+Le fichier construit `dist/index.html` contient le code, les images, les bruitages et les polices. On peut le copier et l'ouvrir directement dans un navigateur. Les énoncés sont calculés localement. Le jeu n'utilise ni compte, ni serveur de jeu, ni appel à un service externe.
 
 La sauvegarde utilise `localStorage`. Elle appartient au navigateur et à l'adresse utilisée. Une partie sur GitHub Pages et une partie ouverte depuis un fichier local ont des sauvegardes distinctes. Effacer les données du site efface la progression.
 
@@ -72,7 +78,7 @@ La sauvegarde utilise `localStorage`. Elle appartient au navigateur et à l'adre
 2. Sur l'appareil de destination, ouvrir le même menu et choisir « Charger un fichier ».
 3. Vérifier la classe, le tour, les Pokémon et les étoiles avant de sélectionner « Charger cette partie ». Il est possible de télécharger la partie actuelle avant de la remplacer.
 
-La sauvegarde contient aussi les médailles, le compagnon, l'adversaire, les essais déjà faits et les derniers résultats par classe. Les anciennes parties reprennent au niveau correspondant aux médailles déjà gagnées. Le fichier est lu sur l'appareil. Un fichier incompatible laisse la partie intacte. La préférence de lecture automatique reste propre au navigateur.
+La sauvegarde contient aussi les médailles, le compagnon, l'adversaire, les essais déjà faits et les derniers résultats par classe. Les anciennes parties reprennent au niveau correspondant aux médailles déjà gagnées. Le fichier est lu sur l'appareil. Un fichier incompatible laisse la partie intacte. Les préférences de lecture automatique et de bruitages restent propres au navigateur.
 
 ## Développer et vérifier
 
@@ -102,4 +108,4 @@ Pokémath est un projet éducatif indépendant, sans affiliation avec les créat
 
 Les capacités ont été vérifiées dans les [données d'apprentissage de PokéAPI](https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_moves.csv) pour Rouge, Bleu et Jaune, avec les [noms français actuels](https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/move_names.csv). Certaines s'apprennent par capsule ou avant l'évolution, comme [Charge pour Chrysacier](https://www.pokepedia.fr/Chrysacier/G%C3%A9n%C3%A9ration_1) et [Dard-Venin pour Coconfort](https://www.pokepedia.fr/Coconfort/G%C3%A9n%C3%A9ration_1).
 
-Le [décor de prairie](docs/illustration.md) a été généré pour le jeu. Les polices Jersey 10 et Nunito sont embarquées avec leurs licences SIL Open Font License.
+Les 74 bruitages originaux ont été montés et mixés à partir d'effets créés avec Sound pour Pokémath. Ils sont regroupés dans [un fichier MP3](src/assets/attacks.mp3) et repérés dans [la liste des sons](src/soundCues.ts). Le [décor de prairie](docs/illustration.md) a été généré pour le jeu. Les polices Jersey 10 et Nunito sont embarquées avec leurs licences SIL Open Font License.

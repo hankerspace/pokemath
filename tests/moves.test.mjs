@@ -4,6 +4,18 @@ import { attackFor, signature } from '../src/moves.ts'
 import { paintStrike } from '../src/effects.ts'
 import { currentDuel, start } from '../src/game.ts'
 import { question, spoken } from '../src/narration.ts'
+import { cue } from '../src/soundCues.ts'
+
+test('Chaque attaque et Morphing disposent d’un emplacement sonore distinct', () => {
+  const names = new Set(['Morphing'])
+  for (let id=1; id<=151; id++) {
+    for (const kind of ['hit','combo','mixed','finish']) {
+      names.add(attackFor(id, id===25 ? 16 : 25, kind).name)
+    }
+  }
+  assert.deepEqual(new Set(Object.keys(cue)), names)
+  assert.deepEqual(Object.values(cue).sort((a,b)=>a-b), Array.from({length:74}, (_,i)=>i))
+})
 
 test('Les 151 Pokémon ont une capacité et chaque attaque a un effet dessiné', () => {
   const attacks = new Map()

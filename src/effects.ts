@@ -2,6 +2,7 @@ import type { Attack, Effect } from './moves.ts'
 
 // A strike uses a local coordinate system facing right. One fighter is 80 units tall.
 export const contact = 0.53
+export const strikeDuration = (hits: number) => hits > 1 ? 540 : 900
 const tau = Math.PI * 2
 const { sin, cos, PI } = Math
 const ink = '#252140'

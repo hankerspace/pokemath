@@ -691,7 +691,8 @@ details p { font-size: 16px; margin: 10px 0 }
 .listen[aria-pressed=true], button.listen:hover { background: #bfdfff }
 .hint .listen { margin: 15px auto 0 }
 .read-error { display: block; width: 100%; order: 4; color: #963c27; font-size: 15px; text-wrap: balance; margin-top: 5px }
-.settings-tools { display: grid; grid-template-columns: 1.16fr 1fr; gap: 10px; margin-bottom: 20px }
+.settings-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px }
+.settings-tools button:last-child { grid-column: 1 / -1 }
 .settings-tools button, .file-button, .summary, .summary span {
   display: flex;
   align-items: center;
@@ -710,7 +711,7 @@ details p { font-size: 16px; margin: 10px 0 }
 }
 .settings-tools button:last-child, .file-button:first-of-type { background: #ffe083 }
 .settings-tools button:hover, .file-button:hover { filter: brightness(1.05) }
-.switch { display: inline-flex; height: 22px; width: 37px; border: 2px solid var(--ink); background: #999cb3; border-radius: 20px; padding: 2px }
+.switch { display: inline-flex; flex-shrink: 0; height: 22px; width: 37px; border: 2px solid var(--ink); background: #999cb3; border-radius: 20px; padding: 2px }
 .switch::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: var(--paper); transition: transform .18s ease-out }
 [aria-checked=true] .switch { background: #1b8850 }
 [aria-checked=true] .switch::before { transform: translateX(15px) }
@@ -776,7 +777,6 @@ details p { font-size: 16px; margin: 10px 0 }
 @media (max-width: 380px) {
   .settings-tools [role=switch] .pixel { display: none }
   .settings-tools button { font-size: 13px }
-  .settings-tools { grid-template-columns: 1.07fr 1fr }
   .summary { font-size: 15px; gap: 7px }
   .support :is(.hint-button, .listen) { padding-inline: 11px; gap: 5px }
   .game { grid-template-rows: minmax(295px,1fr) auto }

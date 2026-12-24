@@ -1,5 +1,6 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react'
 import { AttackLayer } from './AttackLayer'
+import { playAttack } from './attackAudio'
 import type { Attack } from './moves.ts'
 import { Pixel } from './Pixel'
 import type { Creature } from './team'
@@ -95,6 +96,9 @@ export function Arena({ partner, opponent, discovered, maxHealth, enemyHealth, r
   const [reduced, setReduced] = useState(motion.matches)
   // Arena remounts on each new question. A counter is the second contact of turn one.
   const [landed, setLanded] = useState(0)
+  useLayoutEffect(() => {
+    if (active) return playAttack(move.name, move.copy, p.hits, reduced)
+  }, [active, counter, move.name, move.copy, p.hits, reduced])
   useEffect(() => {
     const update = () => setReduced(motion.matches)
     motion.addEventListener('change', update)

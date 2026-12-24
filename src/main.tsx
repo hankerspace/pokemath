@@ -9,6 +9,7 @@ import { attackFor, signature } from './moves.ts'
 import { loadGame, storeGame } from './save.ts'
 import { Backup } from './Backup'
 import { useReadingPreference } from './Reader'
+import { useAttackSounds } from './attackAudio'
 import './style.css'
 
 type Panel = 'hint' | 'team' | 'settings' | 'backup' | null
@@ -47,16 +48,21 @@ interface SettingsProps {
   changeGrade: (grade: Grade) => void
   stored: boolean
   reading: ReturnType<typeof useReadingPreference>
+  sounds: ReturnType<typeof useAttackSounds>
   backup: () => void
 }
 
-function Settings({ save, changeGrade, stored, reading, backup }: SettingsProps) {
+function Settings({ save, changeGrade, stored, reading, sounds, backup }: SettingsProps) {
   const medals = save.medals[save.grade]
   const { rank, helpLeft } = progressFor(save)
   return <>
     <div className="settings-tools">
       <button role="switch" aria-checked={reading.auto} onClick={reading.toggle}>
         <Pixel name="speaker" size={22}/> Lecture auto
+        <span className="switch"/>
+      </button>
+      <button role="switch" aria-checked={sounds.enabled} onClick={sounds.toggle}>
+        <Pixel name="bolt" size={22}/> Effets sonores
         <span className="switch"/>
       </button>
       <button onClick={backup}><Pixel name="disk" size={22}/> Sauvegarde</button>
@@ -155,6 +161,7 @@ function App() {
   const [panel, setPanel] = useState<Panel>(null)
   const [stored, setStored] = useState(true)
   const reading = useReadingPreference()
+  const sounds = useAttackSounds()
   const [solved, setSolved] = useState<Save | null>(null)
   const [revision, setRevision] = useState(0)
   const [replay, setReplay] = useState(0)
@@ -213,12 +220,14 @@ function App() {
               const next = attempt(save, answer)
               if (next === save) return
               if (next.stars === save.stars) return resume(next)
+              if (problem.kind !== 'heal' && problem.kind !== 'fraction') sounds.prepare()
               setStored(storeGame(next))
               setSolved(next)
               setPhase('success')
             }}/>
           : <Result problem={problem} opponent={opponent.name}
               onReplay={() => {
+                sounds.prepare()
                 setReplay(n => n + 1)
                 setPhase('success')
               }}
@@ -235,7 +244,7 @@ function App() {
       <Hint problem={problem} auto={reading.auto}/><button className="next chunky" onClick={close}>À moi de jouer !</button>
     </Modal>}
     {panel === 'settings' && <Modal title="Réglages" icon="gear" close={close}>
-      <Settings save={current} stored={stored} reading={reading} backup={() => setPanel('backup')} changeGrade={grade => {
+      <Settings save={current} stored={stored} reading={reading} sounds={sounds} backup={() => setPanel('backup')} changeGrade={grade => {
         if (grade === current.grade) return close()
         resume(changeGrade(current, grade))
       }}/>

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { contact, paintStrike } from './effects.ts'
+import { contact, paintStrike, strikeDuration } from './effects.ts'
 import type { Attack } from './moves.ts'
 
 interface Props {
@@ -56,7 +56,7 @@ export function AttackLayer({attack: {name, effect, copy}, counter, hits, onCont
     measure()
 
     // One clock drives the artwork, motion and health. Skip missed frames on slow devices.
-    const duration = hits > 1 ? 540 : 900
+    const duration = strikeDuration(hits)
     const start = performance.now()
     let frame = 0, landed = 0
     function tick(now: number) {

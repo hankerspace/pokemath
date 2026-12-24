@@ -16,6 +16,18 @@ test.beforeEach(async ({page}) => {
   await page.evaluate(() => document.fonts.ready)
 })
 
+test('La favicon est intégrée au fichier de jeu et lisible hors connexion', async ({page}) => {
+  const icon = page.locator('link[rel="icon"]')
+  await expect(icon).toHaveAttribute('href', /^data:image\/svg\+xml/)
+  const width = await icon.evaluate(async (link: HTMLLinkElement) => {
+    const image = new Image()
+    image.src = link.href
+    await image.decode()
+    return image.naturalWidth
+  })
+  expect(width).toBeGreaterThanOrEqual(16)
+})
+
 test('Un combat hors connexion, un indice et la reprise avec un nouveau compagnon', async ({page}) => {
   await button(page, '9').click()
   await expect(button(page,'9')).toBeDisabled()
@@ -258,6 +270,7 @@ test('Lecture de la question, arrêt, lecture automatique et indice local', asyn
   await button(page,'Arrêter la lecture').click()
   expect((await log()).at(-1)).toBe('stop')
   await button(page,/Réglages/).click()
+  await page.getByRole('switch',{name:'Effets sonores'}).click()
   await page.getByRole('switch',{name:'Lecture auto'}).click()
   await page.getByText('CP · 6–7 ans').click()
   await expect.poll(async () => (await log()).at(-1)).toContain('Chenipan a 8 points de vie')
@@ -353,4 +366,78 @@ test('Avec les animations réduites, le compagnon choisi et ses capacités reste
   await expect(page.locator('.move-call')).toHaveText('Tornade !')
   await expect(button(page,'Revoir les attaques')).toHaveCount(0)
   await expect(page.locator('canvas.attack-fx')).toHaveCount(0)
+})
+
+test('Les sons embarqués suivent les impacts et se coupent immédiatement, même en série', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  // Observe real playback and inspect the decoded MP3 without substituting any samples.
+  await page.evaluate(() => {
+    const events: {slot:number,impact:number,stopped:boolean}[] = []
+    const log = {events, levels:[] as number[]}
+    Object.assign(window,{soundLog:log})
+    const start = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function(when=0,offset=0,duration=0) {
+      const buffer = this.buffer!
+      if (!log.levels.length) {
+        const wave = buffer.getChannelData(0)
+        const step = Math.round(buffer.sampleRate*.8)
+        for(let i=0;i<Math.round(buffer.duration/.8);i++) {
+          const samples=wave.subarray(i*step,(i+1)*step)
+          log.levels.push(samples.reduce((peak,v)=>Math.max(peak,Math.abs(v)),0))
+        }
+      }
+      const slot = Math.round(offset/.8)
+      const event = {slot,impact:when+(.4-(offset-slot*.8))/this.playbackRate.value,stopped:false}
+      events.push(event)
+      const stop = this.stop.bind(this)
+      this.stop = t => { event.stopped = true; stop(t) }
+      start.call(this,when,offset,duration)
+    }
+  })
+  const log = () => page.evaluate(() => (window as unknown as {
+    soundLog: {events: {slot:number,impact:number,stopped:boolean}[],levels:number[]}
+  }).soundLog)
+  const sounds = page.getByRole('switch',{name:'Effets sonores'})
+  await button(page,'Pokédex').click()
+  await page.getByRole('button',{name:/Roucool/}).click()
+  await button(page,'9').click()
+  expect((await log()).events).toHaveLength(0)
+  await button(page,'8').click()
+  await expect.poll(async () => (await log()).events.map(e=>e.slot)).toEqual([0,1])
+  const {levels} = await log()
+  expect(levels).toHaveLength(74)
+  expect(levels.every(peak=>peak>.02 && peak<1)).toBe(true)
+  await button(page,'Tour suivant').click()
+  await button(page,'19').click()
+  await button(page,'Tour suivant').click()
+  await button(page,'4').click()
+  await expect.poll(async () => (await log()).events.map(e=>e.slot)).toEqual([0,1,19,19,19,19])
+  const series = (await log()).events.slice(2)
+  for(let i=1;i<4;i++) expect(series[i].impact-series[i-1].impact).toBeCloseTo(.54,4)
+  await button(page,/Réglages/).click()
+  await expect(sounds).toBeChecked()
+  await sounds.click()
+  await expect(sounds).not.toBeChecked()
+  expect((await log()).events.every(e=>e.stopped)).toBe(true)
+  await button(page,'Fermer').click()
+  await button(page,'Revoir les attaques').click()
+  await expect(page.locator('.opponent .health')).toContainText('6/12')
+  expect((await log()).events).toHaveLength(6)
+  await button(page,/Réglages/).click()
+  await sounds.click()
+  await button(page,'Fermer').click()
+  await button(page,'Revoir les attaques').click()
+  await expect.poll(async () => (await log()).events.length).toBe(10)
+  await button(page,/Réglages/).click()
+  await sounds.click()
+  await page.reload()
+  await button(page,/Réglages/).click()
+  await expect(sounds).not.toBeChecked()
+})
+
+test('Un navigateur sans Web Audio peut toujours jouer et changer de tour', async ({page}) => {
+  await page.evaluate(()=>{ Object.defineProperty(window,'AudioContext',{value:undefined}) })
+  await button(page,'8').click()
+  await button(page,'Tour suivant').click()
+  await expect(page.locator('.turn')).toHaveText('Tour 2')
 })
