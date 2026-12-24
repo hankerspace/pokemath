@@ -159,7 +159,7 @@ button.control:active { transform: translateY(3px) }
   background: #40d86e;
   box-shadow: inset 0 3px 0 #ffffff60, inset 0 -3px 0 #10393436;
   transform-origin: left center;
-  transition: transform .48s .28s ease;
+  transition: transform .34s ease-out;
 }
 .gauge .mid { background: #ffbc26 }
 .gauge .low { background: #ff5954 }
@@ -342,6 +342,9 @@ h1 { font: 1000 clamp(26px, 2.25vw, 40px)/1.19 var(--round); letter-spacing: -.0
 .result h1 { font: clamp(52px, 7svh, 80px)/.9 var(--pixel); color: #13744c; display: flex; gap: 14px; align-items: center; justify-content: center }
 .result h1 span { color: var(--ink); display: inline-flex; gap: 6px; align-items: center; font: .56em/1 var(--pixel) }
 .solution { margin: 13px auto 7px; font-size: 1.33em; line-height: 1.2; font-weight: 1000; text-wrap: balance }
+.result-actions { display: flex; align-items: center; justify-content: center; gap: 14px }
+.result-actions .next { margin-inline: 0 }
+.replay.control { width: 52px; height: 52px; padding: 0; justify-content: center; margin-top: 9px }
 .next {
   display: flex;
   justify-content: center;
@@ -445,6 +448,7 @@ details p { font-size: 16px; margin: 10px 0 }
 .friends span { font-size: 13px; color: #5c5b73 }
 .friends .dex-num { align-self: flex-start; margin-left: 9px }
 .friends b { width: 100%; text-align: center; font-weight: 1000; font-size: 16px }
+.friends .signature { color: #474072; font-size: 13px }
 .friends button:enabled .dex-status { color: #13744c }
 .hint { font-size: 20px }
 .hint .hearts, .hint b, .step-list { margin: 22px auto }
@@ -464,41 +468,15 @@ details p { font-size: 16px; margin: 10px 0 }
   0%, 100% { transform: translateY(0) }
   50% { transform: translateY(-2%) }
 }
-@keyframes attack {
-  0%, 100% { transform: translateX(0) }
-  20% { transform: translateX(calc(-8% * var(--dir))) }
-  46% { transform: translate(calc(35% * var(--dir)), -8%) rotate(calc(5deg * var(--dir))) }
-}
-@keyframes impact {
-  0%, 100% { transform: translateX(0); filter: brightness(1) }
-  28% { transform: translateX(8%); filter: brightness(1.7) }
-  70% { transform: translateX(-6%) }
-}
 @keyframes heal {
   50% { transform: translateY(-8%); filter: drop-shadow(0 0 15px #65ff8e) brightness(1.3) }
-}
-@keyframes pop {
-  0% { opacity: 0; transform: scale(.3) rotate(-30deg) }
-  40% { opacity: 1; transform: scale(1.1) rotate(20deg) }
-  100% { opacity: 0; transform: scale(1.3) rotate(30deg) }
 }
 @keyframes points {
   0% { opacity: 0; transform: scale(.7) translateY(0) }
   25%, 60% { opacity: 1 }
   100% { opacity: 0; transform: scale(1.2) translateY(-90%) }
 }
-.fighter.move-attack .moving { animation: attack .63s ease-in-out }
-.fighter.move-hit .moving { animation: impact .36s .25s ease-out }
 .fighter.move-heal .moving { animation: heal .74s ease-in-out }
-.burst {
-  position: absolute;
-  width: 64%;
-  aspect-ratio: 1;
-  top: 17%;
-  background: #fff293;
-  clip-path: polygon(50% 0, 60% 31%, 91% 9%, 71% 42%, 100% 50%, 71% 58%, 91% 91%, 59% 69%, 50% 100%, 41% 69%, 9% 91%, 29% 58%, 0 50%, 29% 42%, 9% 9%, 40% 31%);
-  animation: pop .36s .24s ease-out both;
-}
 .damage {
   color: #ff7167;
   position: absolute;
@@ -506,7 +484,8 @@ details p { font-size: 16px; margin: 10px 0 }
   top: 8%;
   font: clamp(42px, 5vw, 74px)/1 var(--pixel);
   text-shadow: none;
-  animation: points .98s .28s ease-out both;
+  animation: points .77s ease-out both;
+  z-index: 3;
 }
 .positive { color: #9affb3 }
 .defeated .moving { opacity: .53; transition: opacity .32s .65s }
@@ -597,6 +576,8 @@ details p { font-size: 16px; margin: 10px 0 }
   .fighter-top .long-name + .rank { display: none }
 }
 @media (max-width: 370px) {
+  .result-actions { gap: 9px }
+  .result-actions .next { padding-inline: 12px; font-size: 25px; gap: 9px }
   header { width: 94% }
   .logo { font-size: 9vw }
   .logo svg:last-child, .settings span { display: none }
@@ -650,10 +631,11 @@ details p { font-size: 16px; margin: 10px 0 }
   .result p { font-size: 15px }
   .solution { font-size: 20px; margin: 4px auto }
   .result .next { font-size: 22px; padding: 5px 16px 9px; margin-block: 6px 3px }
+  .replay.control { height: 41px; width: 44px; margin-top: 4px }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important }
-  .damage, .burst { display: none }
+  .damage, .attack-fx, .replay.control { display: none }
 }
 .parts { display: flex; height: 32px; border: var(--line); margin: 20px auto }
 .parts span { background: #f4eddd; flex: 1 }
@@ -678,9 +660,8 @@ details p { font-size: 16px; margin: 10px 0 }
   .logo { font-size: 4.1vw }
   .dex-tip { display: none }
 }
-.multiple .gauge div { transition: transform .24s .13s ease-out }
-.multiple .burst { animation-duration: .25s; animation-delay: .13s }
-.multiple .damage { animation-duration: .4s; animation-delay: .09s }
+.multiple .gauge div { transition: transform .22s ease-out }
+.multiple .damage { animation-duration: .48s }
 .levels small { display: block; color: #355b81; font-size: 15px; white-space: nowrap; padding-left: 6px }
 .levels button[aria-pressed=true] small { color: #13744c }
 .filters select {
@@ -817,19 +798,46 @@ details p { font-size: 16px; margin: 10px 0 }
   .number-entry .verify { font-size: 16px }
 }
 
+.attack-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  z-index: 1;
+  pointer-events: none;
+}
+.move-call {
+  position: absolute;
+  top: 39%;
+  left: 50%;
+  z-index: 2;
+  transform: translate(-50%, -50%) rotate(-4deg);
+  color: #ffe658;
+  text-shadow: 0 .047em 0 #f38623;
+  -webkit-text-stroke: .13em var(--ink);
+  paint-order: stroke fill;
+  filter: drop-shadow(0 3px var(--ink));
+  text-align: center;
+  font: clamp(31px, min(5.1cqw, 10.5cqh), 74px)/.93 var(--pixel);
+  white-space: nowrap;
+  animation: rise .2s ease-out;
+  pointer-events: none;
+}
+.move-call small { display: block; color: var(--paper); font-size: .62em; text-shadow: none }
+.move-attack .moving, .move-hit .moving { animation: none }
+.move-attack { z-index: 1 }
+@media (max-width: 730px) and (min-height: 551px) {
+  .move-call { font-size: clamp(26px,8cqw,40px); top: max(47%, 173px) }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .move-call { top: 23%; font-size: clamp(19px, 3.1cqw, 32px) }
+}
+
 /* Mouvements du duel. Le résultat reste visible quand les animations sont coupées. */
-.shot, .celebration, .captured, .healing { pointer-events: none; position: absolute; display: none }
+.celebration, .captured, .healing { pointer-events: none; position: absolute; display: none }
 @media (prefers-reduced-motion: no-preference) {
   .arena .entering .actor { animation: arrival .48s cubic-bezier(.15,.83,.3,1) }
-  .shot { display: block; left: 26.5%; width: 47%; top: 63%; z-index: 1 }
-  .shot.back { transform: scaleX(-1) }
-  .shot div {
-    position: relative;
-    animation: projectile .32s ease-in both;
-    filter: drop-shadow(-8px 0 #fffbbcaa) drop-shadow(-12px 0 #ffffda66);
-  }
-  .shot svg { width: clamp(24px, 4vw, 58px); height: auto }
-  .multiple .shot div { animation-duration: .23s }
   .healing { display: flex; justify-content: space-around; inset: 30% 0 auto }
   .healing .pixel { animation: restore .95s ease-out both }
   .healing .pixel:nth-child(2) { animation-delay: .14s }
@@ -852,7 +860,7 @@ details p { font-size: 16px; margin: 10px 0 }
   }
   .captured svg { height: clamp(35px, 14cqh, 90px); width: auto }
   .won .ally .sprite { animation: cheer .45s .76s ease-in-out 2 }
-  .won .vs { opacity: 0; transition: opacity .22s .48s }
+  .won .move-call { opacity: 0; transition: opacity .22s .48s }
   .celebration { display: block; inset: 0; overflow: hidden; z-index: 2 }
   .celebration i {
     position: absolute;
@@ -874,12 +882,6 @@ details p { font-size: 16px; margin: 10px 0 }
 @keyframes arrival {
   from { transform: translateX(calc(-70% * var(--dir))); opacity: .25 }
   to { transform: translateX(0); opacity: 1 }
-}
-@keyframes projectile {
-  0% { opacity: 0; transform: translate(10%, 0) }
-  30% { opacity: 1; transform: translate(25%, -70%) }
-  82% { opacity: 1 }
-  100% { opacity: 0; transform: translate(94%, 0) }
 }
 @keyframes restore {
   0% { transform: translateY(95%) scale(.6); opacity: 0 }

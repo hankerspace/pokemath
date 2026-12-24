@@ -5,6 +5,7 @@ import { Pixel, type Icon } from './Pixel'
 import { Challenge, Hint, Result } from './Challenge'
 import { attempt, availableLimit, changeGrade, choosePokemon, currentDuel, groupFor, levels, nextOpponent, progressFor, type Grade, type Save } from './game.ts'
 import { pokedex, pokemon } from './team.ts'
+import { attackFor, signature } from './moves.ts'
 import { loadGame, storeGame } from './save.ts'
 import { Backup } from './Backup'
 import { useReadingPreference } from './Reader'
@@ -138,6 +139,7 @@ function Pokedex({save, onChoose}: {save: Save, onChoose: (id: number) => void})
           <span className="dex-num">N° {p.number}</span>
           <Sprite creature={p}/>
           <b>{p.name}</b>
+          <span className="signature">{signature(p.id)}</span>
           <span className="dex-status">{status}</span>
           {(locked || owned) && <Pixel name={locked ? 'lock' : active ? 'star' : 'check'} size={19}/>}
         </button>
@@ -155,11 +157,14 @@ function App() {
   const reading = useReadingPreference()
   const [solved, setSolved] = useState<Save | null>(null)
   const [revision, setRevision] = useState(0)
+  const [replay, setReplay] = useState(0)
   const enemyId = nextOpponent(save)
   const battle = currentDuel(save)
   const problem = battle.problems[save.turn]
   const partner = pokemon(save.partner)
   const opponent = pokemon(enemyId)
+  const attack = attackFor(partner.id, opponent.id, problem.kind)
+  const reply = attackFor(opponent.id, partner.id, 'hit')
   // Hold the just-played turn on screen while saving the new state immediately.
   const current = solved ?? save
   const key = [revision, save.grade, save.wins[save.grade], save.turn, enemyId].join('-')
@@ -169,7 +174,7 @@ function App() {
     if (phase !== 'success' || problem.kind !== 'hit') return
     const id = window.setTimeout(() => setPhase('counter'), 1000)
     return () => clearTimeout(id)
-  }, [phase, problem.kind])
+  }, [phase, problem.kind, replay])
 
   function resume(next: Save) {
     setStored(storeGame(next))
@@ -194,13 +199,13 @@ function App() {
         </button>
       </nav>
     </header>
-    <Arena key={key} {...battle} partner={partner} opponent={opponent} discovered={!save.friends.includes(enemyId)}
-      turn={save.turn} phase={phase}/>
+    <Arena key={key + '-' + replay} {...battle} partner={partner} opponent={opponent} discovered={!save.friends.includes(enemyId)}
+      turn={save.turn} phase={phase} attack={attack} reply={reply}/>
     <section className="console" aria-label="Défi de maths">
       <div className="turn"><Pixel name="swords" size={26}/> Tour {save.turn + 1}</div>
       <div className="play" key={key}>
         {phase === 'question' ?
-          <Challenge problem={problem} name={save.turn === 1 ? partner.name : opponent.name}
+          <Challenge problem={problem} name={save.turn === 1 ? partner.name : opponent.name} move={attack.name}
             save={save} auto={reading.auto} visible={panel === null} onHint={() => {
               if (!save.helped) resume({ ...save, helped: true })
               setPanel('hint')
@@ -212,7 +217,14 @@ function App() {
               setSolved(next)
               setPhase('success')
             }}/>
-          : <Result problem={problem} opponent={opponent.name} counter={battle.counter}
+          : <Result problem={problem} opponent={opponent.name}
+              onReplay={() => {
+                setReplay(n => n + 1)
+                setPhase('success')
+              }}
+              action={phase === 'counter'
+                ? `${opponent.name} riposte avec ${reply.name} et te retire ${battle.counter} PV.`
+                : `${partner.name} utilise ${attack.name} et retire ${problem.power} PV à ${opponent.name}.`}
               discovered={!save.friends.includes(enemyId)} medal={current.medals[save.grade] > save.medals[save.grade]}
               unlocked={availableLimit(current) > availableLimit(save) ? availableLimit(current) : undefined}
               complete={current.friends.length === pokedex.length}

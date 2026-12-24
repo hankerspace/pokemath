@@ -2,7 +2,7 @@
 
 **[Jouer à Pokémath](https://hankerspace.github.io/pokemath/)** · [Progression par classe](docs/progression.md) · [Déploiements](https://github.com/hankerspace/pokemath/actions/workflows/pages.yml)
 
-Chenipan a 12 points de vie. Pikachu lui en retire 4 avec Charge. Combien lui en reste-t-il ?
+Chenipan a 12 points de vie. Pikachu lui en retire 4 avec Éclair. Combien lui en reste-t-il ?
 
 Dans Pokémath, chaque calcul fait avancer un combat. L'enfant choisit une réponse, voit les points de vie (PV) changer et peut capturer les 151 Pokémon de la première génération. Le jeu est en français et fonctionne entièrement dans le navigateur, sur ordinateur, tablette ou téléphone.
 
@@ -23,7 +23,13 @@ La lecture utilise uniquement une [voix française locale du navigateur](https:/
 
 Après une première erreur, le choix essayé est barré. **Après deux réponses fausses**, les propositions disparaissent. Un dessin ou un calcul guide l'enfant. Il peut saisir sa réponse ou la construire avec les boutons − et +. Une pause de cinq secondes précède la validation, puis chaque nouvel essai en cas d'erreur. L'enfant conserve ses PV et peut toujours capturer son adversaire.
 
-Les attaques traversent l'arène, des cœurs accompagnent les soins et des étoiles célèbrent la victoire. Les effets suivent le réglage de réduction des animations de l'appareil.
+## Voir les attaques en action
+
+Au premier tour, ouvre le Pokédex et choisis **Roucool** comme adversaire. Trouve la bonne réponse pour que **Pikachu lance Éclair**. Roucool riposte avec **Tornade**. Les PV diminuent à chaque impact. La flèche circulaire « Revoir les attaques » permet de recompter les coups sans modifier la partie.
+
+Le Pokédex indique la capacité principale de chacun des 151 Pokémon. Selon le tour, un compagnon peut utiliser une autre attaque. Pikachu termine par exemple le duel avec Vive-Attaque. Métamorph utilise Morphing pour prendre l'apparence de son adversaire et copier ses attaques.
+
+Le jeu associe 73 capacités offensives à 32 familles d'effets dessinés pour Pokémath. Les dégâts et le nombre d'attaques dépendent du problème de maths et du niveau de l'enfant. Avec la réduction des animations activée sur l'appareil, le nom de la capacité reste affiché et les PV changent directement.
 
 ## Débloquer les six groupes
 
@@ -84,7 +90,7 @@ npm run dev
 | `npm run test:ui` | Joue dans le fichier construit avec Playwright et Google Chrome, réseau coupé. |
 | `npm run preview` | Sert la version construite en local. |
 
-Le moteur de jeu se trouve dans [src/game.ts](src/game.ts). La liste des images et les noms français sont assemblés dans [src/team.ts](src/team.ts). L'interface utilise React, TypeScript et Vite.
+Le moteur de jeu se trouve dans [src/game.ts](src/game.ts). La liste des images et les noms français sont assemblés dans [src/team.ts](src/team.ts). Le [catalogue des attaques](src/moves.ts) associe chaque Pokémon à ses capacités. Les [effets de combat](src/effects.ts) sont dessinés dans un canevas HTML. L'interface utilise React, TypeScript et Vite.
 
 ## Publier sur GitHub Pages
 
@@ -93,5 +99,7 @@ Le [workflow de publication](.github/workflows/pages.yml) s'exécute à chaque e
 ## Crédits
 
 Pokémath est un projet éducatif indépendant, sans affiliation avec les créateurs de Pokémon. Les 151 illustrations ont été fournies pour le projet et encodées en WebP. Les noms français ont été recoupés avec la [liste de Poképédia](https://www.pokepedia.fr/index.php/Liste_des_Pok%C3%A9mon_de_la_premi%C3%A8re_g%C3%A9n%C3%A9ration). Les personnages, visuels et marques Pokémon appartiennent à leurs titulaires respectifs.
+
+Les capacités ont été vérifiées dans les [données d'apprentissage de PokéAPI](https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_moves.csv) pour Rouge, Bleu et Jaune, avec les [noms français actuels](https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/move_names.csv). Certaines s'apprennent par capsule ou avant l'évolution, comme [Charge pour Chrysacier](https://www.pokepedia.fr/Chrysacier/G%C3%A9n%C3%A9ration_1) et [Dard-Venin pour Coconfort](https://www.pokepedia.fr/Coconfort/G%C3%A9n%C3%A9ration_1).
 
 Le [décor de prairie](docs/illustration.md) a été généré pour le jeu. Les polices Jersey 10 et Nunito sont embarquées avec leurs licences SIL Open Font License.

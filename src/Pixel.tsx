@@ -1,6 +1,10 @@
 const ink = '#23233f'
 
 const art = {
+  replay: <>
+    <path d="M1 1h3v3h2V2h9v2h3v3h2v7h-2v3h-3v2H6v-2H3v-4h4v2h7v-2h2V8h-2V6H8v2h2v3H1Z"/>
+    <path fill="#fffbed" d="M3 6h2v2h2v1H3Z"/>
+  </>,
   speaker: <>
     <path d="M1 6h4V4h2V2h2V1h3v18H9v-1H7v-2H5v-2H1Z"/>
     <path fill="#66bffa" d="M3 8h3V6h2V5h2v10H8v-1H6v-2H3Z"/>

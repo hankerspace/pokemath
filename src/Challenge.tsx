@@ -3,6 +3,7 @@ import { Pixel } from './Pixel'
 import { useEffect, useState } from 'react'
 import { hint, question } from './narration.ts'
 import { Reader } from './Reader'
+import type { Move } from './moves.ts'
 
 function Hearts({ count, removed = 0, added = 0 }: { count: number, removed?: number, added?: number }) {
   return <div className="hearts" aria-hidden="true">
@@ -110,18 +111,19 @@ function Guided({ problem, retryAt, onAnswer }: {
 interface ChallengeProps {
   problem: Problem
   name: string
+  move: Move
   save: Save
   auto: boolean
   visible: boolean
   onAnswer: (answer: number) => void
   onHint: () => void
 }
-export function Challenge({ problem, name, save, auto, visible, onAnswer, onHint }: ChallengeProps) {
+export function Challenge({ problem, name, move, save, auto, visible, onAnswer, onHint }: ChallengeProps) {
   const tried = save.tried ?? []
   const guided = tried.length >= 2
   const extraHelp = progressFor(save).helpLeft > 0
   const easy = save.grade === 0
-  const [story, ask] = question(problem, name, easy)
+  const [story, ask] = question(problem, name, move)
   const text = [story, ask, guided || extraHelp ? hint(problem) : '',
     guided ? 'Utilise les boutons moins et plus, puis valide.' : ''].filter(Boolean).join(' ')
   return <>
@@ -152,19 +154,20 @@ export function Challenge({ problem, name, save, auto, visible, onAnswer, onHint
 interface ResultProps {
   problem: Problem
   opponent: string
-  counter: number
+  action: string
   discovered: boolean
   medal: boolean
   rankChange: number
   unlocked?: number
   complete: boolean
   onNext: () => void
+  onReplay: () => void
 }
 
-export function Result({ problem, opponent, counter, discovered, medal, rankChange, unlocked, complete, onNext }: ResultProps) {
+export function Result({ problem, opponent, action, discovered, medal, rankChange, unlocked, complete, onNext, onReplay }: ResultProps) {
   const victory = problem.kind === 'finish'
   const messages = {
-    hit: `${opponent} riposte et te retire ${counter} PV.`,
+    hit: action,
     heal: 'Ta potion a rendu des forces à ton Pokémon !',
     fraction: `Ton Pokémon récupère ${problem.answer} PV. Il en a maintenant ${problem.after}.`,
     combo: `${opponent} perd ${problem.answer} PV. Il lui reste ${problem.after} PV.`,
@@ -181,6 +184,12 @@ export function Result({ problem, opponent, counter, discovered, medal, rankChan
       {rankChange > 0 && ' Tu passes au niveau supérieur !'}
       {rankChange < 0 && ' On continue avec des nombres plus petits.'}
     </p>}
-    <button className="next chunky" onClick={onNext}>{victory ? 'Nouveau combat' : 'Tour suivant'} <Pixel name="arrow" size={20}/></button>
+    <div className="result-actions">
+      {problem.kind !== 'heal' && problem.kind !== 'fraction' &&
+        <button className="replay control" onClick={onReplay} title="Revoir les attaques" aria-label="Revoir les attaques">
+          <Pixel name="replay" size={26}/>
+        </button>}
+      <button className="next chunky" onClick={onNext}>{victory ? 'Nouveau combat' : 'Tour suivant'} <Pixel name="arrow" size={20}/></button>
+    </div>
   </div>
 }

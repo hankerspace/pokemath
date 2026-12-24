@@ -159,7 +159,7 @@ test('Sauvegardes versionnées, y compris au milieu d’un exercice guidé', asy
 
 test('PV, fractions et K.O. sont lus en français, les voix distantes sont exclues', () => {
   const p = currentDuel(start()).problems[0]
-  assert.equal(spoken(question(p,'Chenipan',false).join(' ')), 'Chenipan a 12 points de vie. L’attaque Charge lui retire 4 points de vie. Combien de points de vie lui reste-t-il ?')
+  assert.equal(spoken(question(p,'Chenipan','Éclair').join(' ')), 'Chenipan a 12 points de vie. Éclair lui retire 4 points de vie. Combien de points de vie lui reste-t-il ?')
   assert.match(hint(p), /cœurs/)
   assert.equal(spoken('1 PV, 1/2, 1/3, 3/4, 4/5, 6/8, 7/10, K.O.'), '1 point de vie, un demi, un tiers, 3 quarts, 4 cinquièmes, 6 huitièmes, 7 dixièmes, hors combat')
   const voices = [{lang:'fr-FR',localService:false}, {lang:'en-US',localService:true}]

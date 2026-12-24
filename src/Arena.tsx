@@ -1,4 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
+import { AttackLayer } from './AttackLayer'
+import type { Attack } from './moves.ts'
 import { Pixel } from './Pixel'
 import type { Creature } from './team'
 import type { Problem } from './game'
@@ -12,6 +14,7 @@ export function Sprite({ creature, facing = 'left' }: { creature: Creature, faci
 interface FighterProps {
   ally?: boolean
   creature: Creature
+  copyOf?: Creature
   hp: number
   max: number
   rank: number
@@ -20,7 +23,7 @@ interface FighterProps {
   defeated?: boolean
   discovered?: boolean
 }
-function Fighter({ ally, creature, hp, max, rank, move, change, defeated, discovered }: FighterProps) {
+function Fighter({ ally, creature, copyOf, hp, max, rank, move, change, defeated, discovered }: FighterProps) {
   return <div className={`fighter ${ally ? 'ally' : 'opponent'} move-${move}${defeated ? ' defeated' : ''}`}>
     <div className="badge">
       <div className="fighter-top">
@@ -40,9 +43,8 @@ function Fighter({ ally, creature, hp, max, rank, move, change, defeated, discov
     <div className="actor">
       <div className="shadow" />
       <div className="moving">
-        <Sprite creature={creature} facing={ally ? 'right' : 'left'}/>
+        <Sprite creature={copyOf ?? creature} facing={ally ? 'right' : 'left'}/>
       </div>
-      {move === 'hit' && <div key={hp} className="burst" aria-hidden="true" />}
       {move === 'heal' && <div className="healing" aria-hidden="true">
         <Pixel name="heart" size={29}/><Pixel name="heart" size={38}/><Pixel name="heart" size={25}/>
       </div>}
@@ -77,39 +79,51 @@ interface ArenaProps {
   problems: Problem[]
   turn: number
   phase: Phase
+  attack: Attack
+  reply: Attack
 }
 
-export function Arena({ partner, opponent, discovered, maxHealth, enemyHealth, rank, problems, turn, phase }: ArenaProps) {
+const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+export function Arena({ partner, opponent, discovered, maxHealth, enemyHealth, rank, problems, turn, phase, attack, reply }: ArenaProps) {
   const p = problems[turn]
   const healing = p.kind === 'heal' || p.kind === 'fraction'
   const counter = phase === 'counter'
   const attacking = phase === 'success'
-  const [strike, setStrike] = useState(1)
-  const multiple = attacking && p.hits > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const active = phase !== 'question' && !healing
+  const move = counter ? reply : attack
+  const [reduced, setReduced] = useState(motion.matches)
+  // Arena remounts on each new question. A counter is the second contact of turn one.
+  const [landed, setLanded] = useState(0)
   useEffect(() => {
-    if (!multiple || strike === p.hits) return
-    const timer = window.setTimeout(() => setStrike(n => n + 1), 480)
-    return () => clearTimeout(timer)
-  }, [multiple, strike, p.hits])
-  const allyHp = counter ? problems[1].before : turn === 0 ? maxHealth :
-    turn === 1 && !attacking ? p.before : problems[1].after
-  const enemyHp = healing ? problems[0].after : phase === 'question' ? p.before :
-    multiple ? Math.max(0, p.before - strike * p.power) : p.after
-  const change = multiple ? enemyHp - (p.before - (strike - 1) * p.power) : p.after - p.before
+    const update = () => setReduced(motion.matches)
+    motion.addEventListener('change', update)
+    return () => motion.removeEventListener('change', update)
+  }, [])
 
-  return <div className={multiple ? 'arena multiple' : 'arena'} aria-label="Le terrain de combat">
+  const strikes = !active ? 0 : counter || reduced ? p.hits : landed
+  const allyHp = counter && (reduced || landed >= 2) ? problems[1].before : turn === 0 ? maxHealth :
+    turn === 1 && !attacking ? p.before : problems[1].after
+  const enemyHp = healing ? problems[0].after : Math.max(0, p.before - strikes*p.power)
+  const previous = reduced ? p.before : p.before - (strikes-1)*p.power
+  const damage = strikes ? enemyHp - previous : 0
+
+  return <div className={p.hits > 1 ? 'arena multiple' : 'arena'} aria-label="Le terrain de combat">
     <div className="floating-leaves" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <i key={index} />)}</div>
     <div className={`battle${enemyHp === 0 ? ' won' : ''}${turn === 0 && phase === 'question' ? ' entering' : ''}`}>
       <Fighter ally creature={partner} hp={allyHp} max={maxHealth} rank={rank}
+        copyOf={active && !counter && move.copy ? opponent : undefined}
         move={counter ? 'hit' : attacking ? healing ? 'heal' : 'attack' : 'idle'}
-        change={counter ? allyHp - maxHealth : attacking && healing ? change : 0} />
-      <div className="vs" aria-hidden="true"><Pixel name="sparkle" size={23}/><b>VS</b><Pixel name="sparkle" size={15}/></div>
+        change={counter ? allyHp - maxHealth : attacking && healing ? p.power : 0} />
+      {active ? <div key={phase} className="move-call" role="status">
+        {move.copy && <small>Morphing</small>}
+        {move.name} !
+      </div> : <div className="vs" aria-hidden="true"><Pixel name="sparkle" size={23}/><b>VS</b><Pixel name="sparkle" size={15}/></div>}
       <Fighter creature={opponent} hp={enemyHp} max={enemyHealth} rank={rank} defeated={enemyHp === 0} discovered={discovered}
+        copyOf={counter && move.copy ? partner : undefined}
         move={counter ? 'attack' : attacking && !healing ? 'hit' : 'idle'}
-        change={attacking && !healing ? change : 0} />
-      {phase !== 'question' && !healing && <div className={`shot${counter ? ' back' : ''}`} key={phase + strike} aria-hidden="true">
-        <div><Pixel name={counter ? opponent.element : partner.element} size={44}/></div>
-      </div>}
+        change={attacking && !healing ? damage : 0} />
+      {active && !reduced && <AttackLayer attack={move} counter={counter} hits={p.hits} onContact={setLanded}/>}
     </div>
     {enemyHp === 0 && <Celebration/>}
   </div>
