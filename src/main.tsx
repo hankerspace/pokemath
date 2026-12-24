@@ -3,11 +3,14 @@ import { createRoot } from 'react-dom/client'
 import { Arena, Sprite, type Phase } from './Arena'
 import { Pixel, type Icon } from './Pixel'
 import { Challenge, Hint, Result } from './Challenge'
-import { advance, availableLimit, changeGrade, choosePokemon, currentDuel, groupFor, levels, nextOpponent, rankFor, type Grade, type Save } from './game.ts'
-import { loadGame, storeGame, pokedex, pokemon } from './team.ts'
+import { attempt, availableLimit, changeGrade, choosePokemon, currentDuel, groupFor, levels, nextOpponent, rankFor, type Grade, type Save } from './game.ts'
+import { pokedex, pokemon } from './team.ts'
+import { loadGame, storeGame } from './save.ts'
+import { Backup } from './Backup'
+import { useReadingPreference } from './Reader'
 import './style.css'
 
-type Panel = 'hint' | 'team' | 'settings' | null
+type Panel = 'hint' | 'team' | 'settings' | 'backup' | null
 
 function Modal({ title, icon, close, children }: { title: string, icon: Icon, close: () => void, children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -38,10 +41,26 @@ function Logo() {
   </div>
 }
 
-function Settings({ save, changeGrade, stored }: { save: Save, changeGrade: (grade: Grade) => void, stored: boolean }) {
+interface SettingsProps {
+  save: Save
+  changeGrade: (grade: Grade) => void
+  stored: boolean
+  reading: ReturnType<typeof useReadingPreference>
+  backup: () => void
+}
+
+function Settings({ save, changeGrade, stored, reading, backup }: SettingsProps) {
   const medals = save.medals[save.grade]
   const rank = rankFor(medals)
   return <>
+    <div className="settings-tools">
+      <button role="switch" aria-checked={reading.auto} onClick={reading.toggle}>
+        <Pixel name="speaker" size={22}/> Lecture auto
+        <span className="switch"/>
+      </button>
+      <button onClick={backup}><Pixel name="disk" size={22}/> Sauvegarde</button>
+    </div>
+    {reading.auto && <p className="note">Les questions et les indices sont lus avec la voix française de cet appareil.</p>}
     <h3>Choisis ta classe</h3>
     <div className="levels">
       {levels.map(({ title, age, detail, cap }, index) =>
@@ -61,6 +80,7 @@ function Settings({ save, changeGrade, stored }: { save: Save, changeGrade: (gra
     <details>
       <summary>Comment jouer ?</summary>
       <p>Les PV sont des points de vie. Choisis la bonne réponse pour attaquer ou soigner ton Pokémon. Si tu te trompes, tu peux réessayer ou demander un indice.</p>
+      <p>Après deux erreurs, les choix disparaissent. Aide-toi du dessin ou du calcul, puis entre ta réponse. Tu peux valider après cinq secondes.</p>
       <p>Chaque bonne réponse vaut une étoile. Amène ton adversaire à 0 PV pour le capturer. Ouvre le Pokédex pour choisir ton compagnon parmi tes Pokémon.</p>
     </details>
     {!stored && <p role="alert">La sauvegarde est indisponible sur ce navigateur.</p>}
@@ -130,14 +150,17 @@ function App() {
   const [phase, setPhase] = useState<Phase>('question')
   const [panel, setPanel] = useState<Panel>(null)
   const [stored, setStored] = useState(true)
+  const reading = useReadingPreference()
+  const [solved, setSolved] = useState<Save | null>(null)
+  const [revision, setRevision] = useState(0)
   const enemyId = nextOpponent(save)
   const battle = currentDuel(save)
   const problem = battle.problems[save.turn]
   const partner = pokemon(save.partner)
   const opponent = pokemon(enemyId)
   // Hold the just-played turn on screen while saving the new state immediately.
-  const current = phase === 'question' ? save : advance(save)
-  const key = [save.grade, save.wins[save.grade], save.turn, enemyId].join('-')
+  const current = solved ?? save
+  const key = [revision, save.grade, save.wins[save.grade], save.turn, enemyId].join('-')
   const close = () => setPanel(null)
 
   useEffect(() => {
@@ -149,6 +172,7 @@ function App() {
   function resume(next: Save) {
     setStored(storeGame(next))
     setSave(next)
+    setSolved(null)
     setPhase('question')
     close()
   }
@@ -168,17 +192,22 @@ function App() {
         </button>
       </nav>
     </header>
-    <Arena key={key} {...battle} partner={partner} opponent={opponent} turn={save.turn} phase={phase}/>
+    <Arena key={key} {...battle} partner={partner} opponent={opponent} discovered={!save.friends.includes(enemyId)}
+      turn={save.turn} phase={phase}/>
     <section className="console" aria-label="Défi de maths">
       <div className="turn"><Pixel name="swords" size={26}/> Tour {save.turn + 1}</div>
       <div className="play" key={key}>
         {phase === 'question' ?
           <Challenge problem={problem} name={save.turn === 1 ? partner.name : opponent.name}
-            easy={save.grade === 0} onHelp={hint => {
+            save={save} auto={reading.auto} visible={panel === null} onHint={() => {
               if (!save.helped) resume({ ...save, helped: true })
-              if (hint) setPanel('hint')
-            }} onCorrect={() => {
-              setStored(storeGame(advance(save)))
+              setPanel('hint')
+            }} onAnswer={answer => {
+              const next = attempt(save, answer)
+              if (next === save) return
+              if (next.stars === save.stars) return resume(next)
+              setStored(storeGame(next))
+              setSolved(next)
               setPhase('success')
             }}/>
           : <Result problem={problem} opponent={opponent.name} counter={battle.counter}
@@ -189,12 +218,18 @@ function App() {
       </div>
     </section>
     {panel === 'hint' && <Modal title="Un indice" icon="bulb" close={close}>
-      <Hint problem={problem}/><button className="next chunky" onClick={close}>À moi de jouer !</button>
+      <Hint problem={problem} auto={reading.auto}/><button className="next chunky" onClick={close}>À moi de jouer !</button>
     </Modal>}
     {panel === 'settings' && <Modal title="Réglages" icon="gear" close={close}>
-      <Settings save={current} stored={stored} changeGrade={grade => {
+      <Settings save={current} stored={stored} reading={reading} backup={() => setPanel('backup')} changeGrade={grade => {
         if (grade === current.grade) return close()
         resume(changeGrade(current, grade))
+      }}/>
+    </Modal>}
+    {panel === 'backup' && <Modal title="Sauvegarde" icon="disk" close={close}>
+      <Backup save={current} back={() => setPanel('settings')} onLoad={next => {
+        setRevision(n => n + 1)
+        resume(next)
       }}/>
     </Modal>}
     {panel === 'team' && <Modal title="Pokédex" icon="dex" close={close}>

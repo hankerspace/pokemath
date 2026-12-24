@@ -1,6 +1,9 @@
 import { equation, steps, type Problem } from './game.ts'
 import { Pixel } from './Pixel'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { hint, question } from './narration.ts'
+import { Reader } from './Reader'
+import type { Save } from './game.ts'
 
 function Hearts({ count, removed = 0, added = 0 }: { count: number, removed?: number, added?: number }) {
   return <div className="hearts" aria-hidden="true">
@@ -37,71 +40,107 @@ function Illustration({ problem: p }: { problem: Problem }) {
   }
 }
 
-export function Hint({ problem: p }: { problem: Problem }) {
+export function Hint({ problem: p, auto }: { problem: Problem, auto: boolean }) {
   const small = p.kind === 'hit' ? p.before <= 20 : p.after <= 20
-  const hints = {
-    hit: small ? 'Compte les cœurs qui ne sont pas barrés.' : 'Retire les PV en commençant par les plus grandes valeurs.',
-    heal: small ? 'Compte tous les cœurs, même les nouveaux en vert.' : 'Ajoute les PV en commençant par les plus grandes valeurs.',
-    combo: `Additionne ${p.hits} fois le nombre ${p.power}.`,
-    mixed: 'Calcule les dégâts de tous les coups, puis enlève-les aux PV de départ.',
-    finish: p.power === 1 ? 'Il faut un coup pour chaque cœur. Compte les cœurs.'
-      : `Enlève ${p.power} PV à chaque coup. Compte les flèches jusqu’à zéro.`,
-    fraction: 'Divise les PV en parts égales. Additionne ensuite les parts vertes.',
-  }
   return <div className="hint">
-    <p>{hints[p.kind]}</p>
+    <p>{hint(p)}</p>
     <Illustration problem={p} />
     {small && (p.kind === 'heal' || p.kind === 'hit') &&
       <p className="formula">{p.before} {p.kind === 'heal' ? '+' : '−'} {p.power} = ?</p>}
+    <Reader text={hint(p)} auto={auto} label="Écouter l’indice"/>
   </div>
 }
 
-function Prompt({ problem: p, name, easy }: { problem: Problem, name: string, easy: boolean }) {
-  const health = <strong className="life">{p.before} PV</strong>
-  const power = <strong className={p.kind === 'heal' ? 'life' : 'loss'}>{p.power} PV</strong>
-  const prompts = {
-    hit: [<>{name} a {health}. {easy ? 'Tu lui enlèves' : 'L’attaque Charge lui retire'} {power}.</>, 'Combien de PV lui reste-t-il ?'],
-    heal: [<>{name} a {health}. Ta potion lui rend {power}.</>, 'Combien de PV a-t-il maintenant ?'],
-    fraction: [<>La potion rend à {name} <strong>{p.fraction?.numerator}/{p.fraction?.denominator}</strong> de ses <strong className="life">{p.fraction?.total} PV</strong> maximum.</>, 'Combien de PV récupère-t-il ?'],
-    combo: [<>Tu frappes <strong>{p.hits} fois</strong>. Chaque coup retire {power}.</>, 'Combien de PV retires-tu en tout ?'],
-    mixed: [<>{name} a {health}. Tu frappes <strong>{p.hits} fois</strong> et retires {power} par coup.</>, 'Combien de PV lui reste-t-il ?'],
-    finish: [<>{name} a {health}. {easy ? 'Chaque coup retire' : 'Vive-Attaque retire'} {power}.</>, 'Combien de coups pour le mettre K.O. ?'],
-  }
-  const [story, question] = prompts[p.kind]
+function Prompt({ story, ask, kind }: { story: string, ask: string, kind: Problem['kind'] }) {
   return <div className="prompt" aria-live="polite">
-    <p>{story}</p>
-    <h1>{question}</h1>
+    <p>{story.split(/(\d+ PV|\d+ fois|\d+\/\d+)/).map((part,i) => {
+      if (!(i % 2)) return part
+      const gain = kind === 'heal' || kind === 'fraction' || (i === 1 && kind !== 'combo')
+      const color = part.endsWith(' PV') ? gain ? 'life' : 'loss' : ''
+      return <strong key={i} className={color}>{part}</strong>
+    })}</p>
+    <h1>{ask}</h1>
+  </div>
+}
+
+function Guided({ problem, retryAt, onAnswer }: {
+  problem: Problem, retryAt: number, onAnswer: (n: number) => void
+}) {
+  const [value, setValue] = useState('')
+  const [lastGuess, setLastGuess] = useState<number>()
+  const [now, setNow] = useState(Date.now)
+  const remaining = Math.max(0, Math.ceil((retryAt - now) / 1000))
+  useEffect(() => {
+    const time = Date.now()
+    setNow(time)
+    if (time >= retryAt) return
+    const id = window.setInterval(() => {
+      const current = Date.now()
+      setNow(current)
+      if (current >= retryAt) clearInterval(id)
+    }, 200)
+    return () => clearInterval(id)
+  }, [retryAt])
+  const number = Number(value)
+  return <div className="guided">
+    <div className="guide-picture"><Illustration problem={problem}/></div>
+    <p role="status">{remaining > 0
+      ? lastGuess === undefined ? 'Prends le temps de réfléchir…' : `Ce n’est pas ${lastGuess}. Regarde l’indice.`
+      : 'Écris le nombre ou utilise les boutons − et +.'}</p>
+    <form className="number-entry" onSubmit={event => {
+      event.preventDefault()
+      if (value && !remaining) {
+        onAnswer(number)
+        setLastGuess(number)
+        setValue('')
+        setNow(Date.now())
+      }
+    }}>
+      <button type="button" aria-label="Enlever un" disabled={number === 0} onClick={() => setValue(String(number - 1))}>−</button>
+      <input type="text" inputMode="numeric" pattern="[0-9]*" maxLength={3} autoComplete="off"
+        aria-label="Ta réponse" value={value} placeholder="?"
+        onChange={event => setValue(event.target.value.replace(/\D/g, ''))}/>
+      <button type="button" aria-label="Ajouter un" disabled={number >= 999} onClick={() => setValue(String(number + 1))}>+</button>
+      <button type="submit" className="verify" disabled={!value || remaining > 0}>
+        <Pixel name={remaining ? 'lock' : 'check'} size={19}/>{remaining ? remaining + ' s' : 'Valider'}
+      </button>
+    </form>
   </div>
 }
 
 interface ChallengeProps {
   problem: Problem
   name: string
-  easy: boolean
-  onCorrect: () => void
-  onHelp: (hint: boolean) => void
+  save: Save
+  auto: boolean
+  visible: boolean
+  onAnswer: (answer: number) => void
+  onHint: () => void
 }
-export function Challenge({ problem, name, easy, onCorrect, onHelp }: ChallengeProps) {
-  const [tried, setTried] = useState<number[]>([])
+export function Challenge({ problem, name, save, auto, visible, onAnswer, onHint }: ChallengeProps) {
+  const tried = save.tried ?? []
+  const guided = tried.length >= 2
+  const easy = save.grade === 0
+  const [story, ask] = question(problem, name, easy)
+  const text = [story, ask, guided ? hint(problem) + ' Utilise les boutons moins et plus, puis valide.' : ''].join(' ').trim()
   return <>
-    <Prompt problem={problem} name={name} easy={easy}/>
-    {easy && <Illustration problem={problem}/>}
-    <div className="choices" role="group" aria-label="Choisis ta réponse">
-      {problem.options.map(n => (
-        <button key={n} className="answer chunky" disabled={tried.includes(n)}
-          onClick={() => {
-            if (n === problem.answer) return onCorrect()
-            setTried([...tried, n])
-            onHelp(false)
-          }}>
-          <span>{n}</span>
-          {tried.includes(n) && <Pixel name="close" size={19}/>}
-        </button>
-      ))}
-    </div>
+    <Prompt story={story} ask={ask} kind={problem.kind}/>
+    {guided ? <Guided problem={problem} retryAt={save.retryAt ?? 0} onAnswer={onAnswer}/> :
+      <>
+        {easy && <Illustration problem={problem}/>}
+        <div className="choices" role="group" aria-label="Choisis ta réponse">
+          {problem.options.map(n => (
+            <button key={n} className="answer chunky" disabled={tried.includes(n)} onClick={() => onAnswer(n)}>
+              <span>{n}</span>
+              {tried.includes(n) && <Pixel name="close" size={19}/>}
+            </button>
+          ))}
+        </div>
+      </>}
     <div className="support">
-      <span role="status" key={tried.length}>{tried.length > 0 && 'Essaie encore !'}</span>
-      <button className="hint-button" onClick={() => onHelp(true)}><Pixel name="bulb" size={23}/>Un indice</button>
+      {tried.length === 1 && <span className="retry" role="status">Essaie encore !</span>}
+      <Reader text={text} auto={auto} active={visible} label="Écouter la question"/>
+      <button className="hint-button" onClick={onHint}><Pixel name="bulb" size={23}/>Un indice</button>
     </div>
   </>
 }

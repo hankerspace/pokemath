@@ -1,5 +1,4 @@
 import type { Icon } from "./Pixel"
-import { isSave, start, type Save } from './game.ts'
 
 // Entries are numbered as in the supplied first-generation Pokédex, from 001 to 151.
 const files = import.meta.glob('./assets/pokemon/*.webp', { eager: true, import: 'default' }) as Record<string, string>
@@ -29,22 +28,3 @@ export const pokedex = Object.entries(files).sort(([a],[b]) => a.localeCompare(b
 })
 export type Creature = (typeof pokedex)[number]
 export const pokemon = (id: number) => pokedex[id - 1]
-
-const key = 'pokemath.save.1'
-
-export function loadGame() {
-  try {
-    const data: unknown = JSON.parse(localStorage.getItem(key) ?? 'null')
-    if (isSave(data)) return data
-  } catch { /* The game can also run without persistent storage. */ }
-  return start()
-}
-
-export function storeGame(save: Save) {
-  try {
-    localStorage.setItem(key, JSON.stringify(save))
-    return true
-  } catch {
-    return false
-  }
-}

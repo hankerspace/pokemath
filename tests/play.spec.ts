@@ -125,3 +125,111 @@ test('Passage CP vers CM2, déblocage puis retour au CP', async ({page}) => {
   await change('CP')
   await expect(page.locator('.opponent h2')).not.toHaveText('Mew')
 })
+
+test('Deux erreurs en GS, pause conservée, réponse libre et reprise du duel', async ({page}) => {
+  await page.setViewportSize({width:375,height:667})
+  await page.clock.install()
+  await button(page,/Réglages/).click()
+  await page.getByText('Grande section · 5–6 ans').click()
+  await button(page,'3').click()
+  await page.reload()
+  await expect(button(page,'3')).toBeDisabled()
+  await button(page,'5').click()
+  await expect(page.locator('.choices')).toHaveCount(0)
+  await expect(page.locator('.verify')).toBeDisabled()
+  await page.reload()
+  await expect(page.locator('.guided')).toBeVisible()
+  await expect(page.locator('.guide-picture .hearts span')).toHaveCount(5)
+  await button(page,'Ajouter un').click()
+  await expect(page.locator('.verify')).toBeDisabled()
+  await page.clock.fastForward(5300)
+  await button(page,'Valider').click()
+  await expect(page.locator('.verify')).toBeDisabled()
+  await expect(page.locator('.score')).toHaveText('0')
+  await page.clock.fastForward(5300)
+  for(let n=0;n<4;n++) await button(page,'Ajouter un').click()
+  await button(page,'Valider').click()
+  await expect(page.locator('.score')).toHaveText('1')
+  await button(page,'Tour suivant').click()
+  await expect(page.locator('.answer')).toHaveCount(3)
+})
+
+test('Télécharger et charger une sauvegarde après prévisualisation',async ({page}) => {
+  async function backup() {
+    await button(page,/Réglages/).click()
+    await button(page,'Sauvegarde').click()
+  }
+  await button(page,'8').click()
+  await backup()
+  const file = page.waitForEvent('download')
+  await button(page,'Télécharger ma partie').click()
+  const download = await file
+  expect(download.suggestedFilename()).toMatch(/^pokemath-.*\.json$/)
+  const path = await download.path()
+  await button(page,'Fermer').click()
+  await button(page,'Tour suivant').click()
+  await button(page,'19').click()
+  await button(page,'Tour suivant').click()
+  await backup()
+  const input = page.locator('input[type="file"]')
+  await input.setInputFiles({name:'invalide.json',mimeType:'application/json',buffer:Buffer.from('{}')})
+  await expect(page.getByRole('alert')).toContainText('Ta partie est intacte')
+  await expect(page.locator('.turn')).toHaveText('Tour 3')
+  await input.setInputFiles(path)
+  await expect(page.locator('.summary')).toContainText('Tour 2')
+  await button(page,'Annuler').click()
+  await expect(page.locator('.summary')).toContainText('Tour 3')
+  await input.setInputFiles(path)
+  await button(page,'Charger cette partie').click()
+  await expect(page.locator('.turn')).toHaveText('Tour 2')
+  await page.reload()
+  await expect(page.locator('.score')).toHaveText('1')
+  await expect(page.locator('.turn')).toHaveText('Tour 2')
+  await expect(page.locator('.ally .health')).toContainText('14/20')
+})
+
+test('Lecture de la question, arrêt, lecture automatique et indice local', async ({page})=>{
+  await page.evaluate(()=>{
+    const synth = new EventTarget()
+    const lines: string[] = []
+    const remote = {lang:'fr-FR',localService:false}
+    const local = {lang:'fr-FR',localService:true}
+    Object.defineProperty(window,'speechSynthesis',{value:Object.assign(synth,{
+      getVoices:()=>[remote,local],
+      speak:(line:SpeechSynthesisUtterance)=>{
+        if (line.voice !== local) throw new Error('Voix incorrecte')
+        lines.push(line.text)
+      },
+      cancel:()=>lines.push('stop'),
+      lines,
+    })})
+    Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class {
+      constructor(public text: string) {}
+    }})
+  })
+  const log = () => page.evaluate(()=>(window.speechSynthesis as unknown as { lines: string[] }).lines)
+  await button(page,'Écouter la question').click()
+  expect((await log())[0]).toContain('Chenipan a 12 points de vie')
+  await button(page,'Arrêter la lecture').click()
+  expect((await log()).at(-1)).toBe('stop')
+  await button(page,/Réglages/).click()
+  await page.getByRole('switch',{name:'Lecture auto'}).click()
+  await page.getByText('CP · 6–7 ans').click()
+  await expect.poll(async () => (await log()).at(-1)).toContain('Chenipan a 8 points de vie')
+  await button(page,'Un indice').click()
+  await expect.poll(async () => (await log()).at(-1)).toContain('Compte les cœurs')
+  await button(page,'Fermer').click()
+  await button(page,'2').click()
+  await button(page,'Tour suivant').click()
+  await expect.poll(async () => (await log()).at(-1)).toContain('Ta potion')
+})
+
+test('Sans voix française locale, le jeu reste accessible', async ({page}) => {
+  await page.evaluate(()=>{
+    Object.defineProperty(window.speechSynthesis, 'getVoices', {value:()=>[{lang:'fr-FR',localService:false}]})
+  })
+  await button(page,'Écouter la question').click()
+  await expect(page.locator('.read-error')).toContainText('Aucune voix française locale')
+  await button(page,'8').click()
+  await expect(page.locator('h1')).toContainText('Bravo')
+})

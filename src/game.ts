@@ -19,6 +19,8 @@ export interface Save {
   turn: number
   independent: number
   helped: boolean
+  tried?: number[]
+  retryAt?: number
 }
 
 export function start(): Save {
@@ -35,9 +37,21 @@ export function isSave(data: unknown): data is Save {
   const counts = (ns: number[]) => Array.isArray(ns) && ns.length === levels.length && ns.every(valid)
   const isPokemon = (n: number) => valid(n) && n > 0 && n <= 151
   if (!valid(p.grade) || p.grade >= levels.length || !counts(p.wins) || !counts(p.medals)) return false
-  return valid(p.turn) && p.turn < currentDuel(p).problems.length && valid(p.stars)
+  if (!valid(p.turn)) return false
+  const problem = currentDuel(p).problems[p.turn]
+  if (!problem) return false
+  if (p.tried !== undefined && (!Array.isArray(p.tried) || p.tried.length > 2
+    || new Set(p.tried).size !== p.tried.length || (p.tried.length > 0 && !p.helped)
+    || p.tried.some(n => !problem.options.includes(n) || n === problem.answer))) return false
+  if (p.retryAt !== undefined && (!valid(p.retryAt) || p.tried?.length !== 2)) return false
+  const victories = p.wins.reduce((total, n) => total + n)
+  const highest = p.wins.reduce((best, n, index) => n ? index : best, 0)
+  return valid(p.stars) && p.stars >= 3 * victories + p.turn && p.stars < Number.MAX_SAFE_INTEGER
+    && p.medals.every((n,i) => n <= p.wins[i])
     && valid(p.independent) && p.independent <= p.turn && typeof p.helped === 'boolean'
     && Array.isArray(p.friends) && p.friends.every(isPokemon) && p.friends.includes(25)
+    && p.friends.length <= victories + 1 && new Set(p.friends).size === p.friends.length
+    && p.friends.every(id => id <= levels[highest].cap)
     && p.friends.includes(p.partner) && p.partner <= availableLimit(p)
     && (p.target === undefined || (isPokemon(p.target) && p.target <= availableLimit(p) && !p.friends.includes(p.target)))
 }
@@ -55,7 +69,7 @@ export function availableLimit(save: Save) {
 
 export function changeGrade(save: Save, grade: Grade): Save {
   if (grade === save.grade) return save
-  const next = { ...save, grade, turn: 0, independent: 0, helped: false, target: undefined }
+  const next = { ...save, grade, turn: 0, independent: 0, helped: false, target: undefined, tried: undefined, retryAt: undefined }
   if (next.partner > availableLimit(next)) next.partner = 25
   return next
 }
@@ -184,10 +198,26 @@ export function duel(grade: Grade, wins: number, medals: number) {
 
 export const currentDuel = (save: Save) => duel(save.grade, save.wins[save.grade], save.medals[save.grade])
 
+export const pauseMs = 5000
+
+// Keep attempts with the question, even across a reload or an opponent change.
+export function attempt(save: Save, n: number, now = Date.now()): Save {
+  const p = currentDuel(save).problems[save.turn]
+  const tried = save.tried ?? []
+  if (!Number.isInteger(n) || n < 0 || n > 999) return save
+  if (tried.length === 2) {
+    if (save.retryAt && now < save.retryAt) return save
+    if (n !== p.answer) return { ...save, retryAt: now + pauseMs }
+  } else if (!p.options.includes(n) || tried.includes(n)) return save
+  if (n === p.answer) return advance(save)
+  return { ...save, helped: true, tried: [...tried, n], retryAt: tried.length === 1 ? now + pauseMs : undefined }
+}
+
 export function advance(save: Save): Save {
   const last = save.turn === currentDuel(save).problems.length - 1
   const independent = save.independent + Number(!save.helped)
-  const updated = { ...save, stars: save.stars + 1, turn: save.turn + 1, helped: false, independent }
+  const updated = { ...save, stars: save.stars + 1, turn: save.turn + 1, helped: false, independent,
+    tried: undefined, retryAt: undefined }
   if (last) {
     const opponent = nextOpponent(save)
     updated.target = undefined

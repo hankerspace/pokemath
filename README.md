@@ -11,9 +11,19 @@ Dans Pokémath, chaque calcul fait avancer un combat. L'enfant choisit une répo
 ## Faire une première partie
 
 1. **Choisir la classe** avec la roue dentée. Le jeu démarre en CE1 pour proposer le calcul 12 − 4. En grande section, des cœurs permettent de compter dès le premier tour.
-2. **Résoudre trois ou quatre défis** pour attaquer, soigner son Pokémon, puis achever le duel. Une erreur laisse le temps de réessayer sans perdre de PV. Le bouton « Un indice » montre une façon de raisonner.
+2. **Résoudre trois ou quatre défis** pour attaquer, soigner son Pokémon, puis achever le duel. Appuyer sur « Écouter » pour entendre la question ou sur « Un indice » pour voir comment raisonner.
 3. **Capturer l'adversaire** en ramenant ses PV à zéro. Une bonne réponse donne une étoile. Même avec des indices, chaque victoire compte pour la collection.
 4. **Ouvrir le Pokédex** pour retrouver un Pokémon par nom ou numéro. Un Pokémon capturé peut devenir le compagnon du joueur. Au premier tour, on peut aussi choisir un adversaire parmi les Pokémon accessibles.
+
+## Aider les enfants qui apprennent à lire
+
+Le bouton « Écouter » lit la question ou l'indice à voix haute. Pour les lire à chaque tour, activer **Réglages → Lecture auto**. Le jeu prononce « points de vie » pour PV et « trois quarts » pour 3/4. Écouter la question ne coûte aucune étoile et ne compte pas comme un indice.
+
+La lecture utilise uniquement une [voix française locale du navigateur](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisVoice/localService). Si aucune voix n'est proposée, installer une voix française sur l'appareil, puis relancer le navigateur. Certains navigateurs exigent une première interaction avant la lecture automatique.
+
+Après une première erreur, le choix essayé est barré. **Après deux réponses fausses**, les propositions disparaissent. Un dessin ou un calcul guide l'enfant. Il peut saisir sa réponse ou la construire avec les boutons − et +. Une pause de cinq secondes précède la validation, puis chaque nouvel essai en cas d'erreur. L'enfant conserve ses PV et peut toujours capturer son adversaire.
+
+Les attaques traversent l'arène, des cœurs accompagnent les soins et des étoiles célèbrent la victoire. Les effets suivent le réglage de réduction des animations de l'appareil.
 
 ## Débloquer les six groupes
 
@@ -32,13 +42,21 @@ Le plafond de la classe s'applique aussi aux compagnons. Par exemple, après une
 
 Chaque classe comporte **trois niveaux de calcul**. L'enfant gagne une médaille s'il réussit du premier coup, sans indice, au moins deux tours sur trois ou trois tours sur quatre. Deux médailles débloquent le deuxième niveau et quatre le troisième. Changer de classe relance le combat. Les niveaux acquis restent mémorisés séparément.
 
-Les [repères pédagogiques et les liens vers les programmes français](docs/progression.md) expliquent les choix d'exercices. Pour les enfants qui ne lisent pas encore, un adulte peut lire les consignes à voix haute.
+Les [repères pédagogiques et les liens vers les programmes français](docs/progression.md) expliquent les choix d'exercices.
 
 ## Jouer hors connexion
 
 Le fichier construit `dist/index.html` contient le code, les images et les polices. On peut le copier et l'ouvrir directement dans un navigateur. Les énoncés sont calculés localement. Le jeu n'utilise ni compte, ni serveur de jeu, ni appel à un service externe.
 
 La sauvegarde utilise `localStorage`. Elle appartient au navigateur et à l'adresse utilisée. Une partie sur GitHub Pages et une partie ouverte depuis un fichier local ont des sauvegardes distinctes. Effacer les données du site efface la progression.
+
+## Garder une copie ou changer d'appareil
+
+1. Dans **Réglages → Sauvegarde**, choisir « Télécharger ma partie ». Conserver le fichier `pokemath-….json`.
+2. Sur l'appareil de destination, ouvrir le même menu et choisir « Charger un fichier ».
+3. Vérifier la classe, le tour, les Pokémon et les étoiles avant de sélectionner « Charger cette partie ». Il est possible de télécharger la partie actuelle avant de la remplacer.
+
+La sauvegarde contient aussi les médailles, le compagnon, l'adversaire et les essais déjà faits. Le fichier est lu sur l'appareil. Un fichier incompatible laisse la partie intacte. La préférence de lecture automatique reste propre au navigateur.
 
 ## Développer et vérifier
 

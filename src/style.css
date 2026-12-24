@@ -99,7 +99,7 @@ nav { pointer-events: auto; display: flex; align-items: center; gap: 14px }
 .score span { animation: rise .3s ease-out }
 @media (hover:hover) {
   button.control:hover { transform: translateY(-2px); background: #ffefb5 }
-  .hint-button:hover { background: #ffedac }
+  :is(.hint-button, .listen):hover { background: #ffedac }
   .chunky:enabled:hover { transform: translateY(-4px); filter: brightness(1.055) }
   .levels button:hover, .friends button:enabled:hover { border-color: var(--ink); background: #fff3bb }
 }
@@ -309,10 +309,10 @@ h1 { font: 1000 clamp(26px, 2.25vw, 40px)/1.19 var(--round); letter-spacing: -.0
 }
 .answer:disabled { filter: grayscale(.95); opacity: .59; transform: translateY(4px); box-shadow: inset 0 4px 0 var(--light) }
 .answer .pixel { position: absolute; right: 7%; top: 13% }
-.support, .hint-button { display: flex; gap: 9px; align-items: center; justify-content: center }
+.support, :is(.hint-button, .listen) { display: flex; gap: 9px; align-items: center; justify-content: center }
 .support { color: #a34228; font-size: 18px; min-height: 42px }
 .support span:empty { display: none }
-.hint-button {
+:is(.hint-button, .listen) {
   font: 900 18px/1.1 var(--round);
   color: var(--ink);
   padding: 7px 16px;
@@ -322,7 +322,7 @@ h1 { font: 1000 clamp(26px, 2.25vw, 40px)/1.19 var(--round); letter-spacing: -.0
   box-shadow: 0 2px #cdb487;
   transition: background .15s;
 }
-.hint-button:active { transform: translateY(2px); box-shadow: none }
+:is(.hint-button, .listen):active { transform: translateY(2px); box-shadow: none }
 .hearts { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; margin: 12px auto 0; max-width: 300px }
 .hearts span { position: relative }
 .hearts .added svg { filter: hue-rotate(119deg) }
@@ -575,7 +575,7 @@ details p { font-size: 16px; margin: 10px 0 }
   .answer { max-width: 28%; height: clamp(67px, 9.3svh, 87px); border-radius: 14px; font-size: clamp(43px, 12vw, 61px); border-width: 3px }
   .answer::before { width: 10px; height: 4px; left: 7px; top: 7px }
   .answer .pixel { width: 13px; right: 5px; top: 4px }
-  .hint-button { font-size: 17px }
+  :is(.hint-button, .listen) { font-size: 17px }
   .support { font-size: 16px }
   .support .pixel { height: 21px; width: 21px }
   .next { font-size: 28px }
@@ -645,7 +645,7 @@ details p { font-size: 16px; margin: 10px 0 }
   .choices { width: 92%; margin-block: 9px 3px }
   .answer { height: 52px; border-radius: 12px; font-size: 37px; border-width: 3px }
   .support { position: absolute; right: 3%; bottom: 11%; flex-direction: column; max-width: 13%; font-size: 12px }
-  .hint-button { flex-direction: column; gap: 2px; font-size: 13px; padding: 5px }
+  :is(.hint-button, .listen) { flex-direction: column; gap: 2px; font-size: 13px; padding: 5px }
   .result h1 { font-size: 34px }
   .result p { font-size: 15px }
   .solution { font-size: 20px; margin: 4px auto }
@@ -703,3 +703,203 @@ details p { font-size: 16px; margin: 10px 0 }
   .levels small { font-size: 13px }
   .levels b { font-size: 17px }
 }
+
+/* Lecture, réglages et sauvegardes */
+.support { flex-wrap: wrap }
+.listen { background: #e4f3ff; border-color: #91b6d6; box-shadow: 0 2px #91b6d6 }
+.listen[aria-pressed=true], button.listen:hover { background: #bfdfff }
+.hint .listen { margin: 15px auto 0 }
+.read-error { display: block; width: 100%; order: 4; color: #963c27; font-size: 15px; text-wrap: balance; margin-top: 5px }
+.settings-tools { display: grid; grid-template-columns: 1.16fr 1fr; gap: 10px; margin-bottom: 20px }
+.settings-tools button, .file-button, .summary, .summary span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.settings-tools button, .file-button {
+  background: #e3f3ff;
+  box-shadow: 0 2px var(--ink);
+  padding: 9px 5px;
+  min-height: 46px;
+  font-size: 16px;
+  font-weight: 900;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+}
+.settings-tools button:last-child, .file-button:first-of-type { background: #ffe083 }
+.settings-tools button:hover, .file-button:hover { filter: brightness(1.05) }
+.switch { display: inline-flex; height: 22px; width: 37px; border: 2px solid var(--ink); background: #999cb3; border-radius: 20px; padding: 2px }
+.switch::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: var(--paper); transition: transform .18s ease-out }
+[aria-checked=true] .switch { background: #1b8850 }
+[aria-checked=true] .switch::before { transform: translateX(15px) }
+.backup p { margin: 19px auto; text-wrap: balance }
+.summary { gap: 14px; color: #235a76; font-weight: 900 }
+.file-button { width: 100%; margin-top: 12px; min-height: 53px; font-size: 18px }
+.text-button { min-height: 44px; margin-top: 9px; text-decoration: underline; text-underline-offset: 3px }
+.error { color: #922f26 }
+
+/* Après deux essais, l'enfant construit sa réponse. */
+.guided { margin: 12px auto 18px; font-size: 17px }
+.guide-picture { font-size: 23px; font-weight: 950; line-height: 1.25; text-wrap: balance }
+.guide-picture .parts { width: min(94%, 310px); height: 23px; margin-block: 0 4px }
+.guide-picture .step-list { margin: 0; font-size: inherit }
+.guide-picture .hearts { margin-top: 0 }
+.guided p { color: #44486a; margin: 6px auto 9px; text-wrap: balance }
+.number-entry { display: flex; align-items: stretch; justify-content: center; gap: 10px }
+.number-entry input, .number-entry button {
+  appearance: none;
+  border-radius: 12px;
+  border: var(--line);
+  background: #fffef7;
+  color: var(--ink);
+  height: 56px;
+  width: 94px;
+  text-align: center;
+  font: 40px/1 var(--pixel);
+}
+.number-entry input::placeholder { color: #575875 }
+.number-entry button {
+  display: inline-flex;
+  width: 60px;
+  align-items: center;
+  justify-content: center;
+  background: #abdaff;
+  box-shadow: 0 3px var(--ink);
+  font: 1000 32px/1 var(--round);
+}
+.number-entry .verify { width: 128px; gap: 6px; background: #69dfa3; font-size: 20px }
+.number-entry button:disabled { background: #e4dece; color: #635c59 }
+.number-entry button:enabled:active { transform: translateY(3px); box-shadow: none }
+@media (max-width: 730px) {
+  .settings-tools { gap: 6px }
+  .settings-tools button { font-size: 14px; gap: 5px }
+  .settings-tools .pixel { width: 18px }
+  .support .retry { width: 100% }
+  .number-entry { gap: 7px }
+  .number-entry button { width: 48px; font-size: 26px }
+  .number-entry input { width: 75px; font-size: 34px }
+  .number-entry input, .number-entry button { height: 49px }
+  .number-entry .verify { width: 100px; font-size: 17px }
+  .guided { margin: 10px auto 15px; font-size: 15px }
+  .guide-picture { font-size: 19px }
+  .guided p { margin-block: 4px 8px }
+}
+@media (max-width: 380px) {
+  .settings-tools [role=switch] .pixel { display: none }
+  .settings-tools button { font-size: 13px }
+  .settings-tools { grid-template-columns: 1.07fr 1fr }
+  .summary { font-size: 15px; gap: 7px }
+  .support :is(.hint-button, .listen) { padding-inline: 11px; gap: 5px }
+  .game { grid-template-rows: minmax(295px,1fr) auto }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .support { gap: 5px; bottom: 8% }
+  .support :is(.hint-button, .listen) { flex-direction: row; font-size: 12px; gap: 3px; padding: 6px }
+  .support .pixel { width: 17px; height: 17px }
+  .guided { margin: 5px auto; font-size: 13px }
+  .guide-picture { font-size: 15px }
+  .guided p { margin: 1px auto 5px }
+  .guide-picture .hearts { max-width: 100%; gap: 3px }
+  .guide-picture .pixel { width: 17px; height: 17px }
+  .guide-picture .removed::after { height: 21px }
+  .number-entry button, .number-entry input { height: 42px; font-size: 25px }
+  .number-entry .verify { font-size: 16px }
+}
+
+/* Mouvements du duel. Le résultat reste visible quand les animations sont coupées. */
+.shot, .celebration, .captured, .healing { pointer-events: none; position: absolute; display: none }
+@media (prefers-reduced-motion: no-preference) {
+  .arena .entering .actor { animation: arrival .48s cubic-bezier(.15,.83,.3,1) }
+  .shot { display: block; left: 26.5%; width: 47%; top: 63%; z-index: 1 }
+  .shot.back { transform: scaleX(-1) }
+  .shot div {
+    position: relative;
+    animation: projectile .32s ease-in both;
+    filter: drop-shadow(-8px 0 #fffbbcaa) drop-shadow(-12px 0 #ffffda66);
+  }
+  .shot svg { width: clamp(24px, 4vw, 58px); height: auto }
+  .multiple .shot div { animation-duration: .23s }
+  .healing { display: flex; justify-content: space-around; inset: 30% 0 auto }
+  .healing .pixel { animation: restore .95s ease-out both }
+  .healing .pixel:nth-child(2) { animation-delay: .14s }
+  .healing .pixel:nth-child(3) { animation-delay: .28s }
+  .defeated .moving { opacity: 1; transition: none }
+  .defeated .sprite { animation: caught .48s .38s ease-in forwards }
+  .defeated .shadow { transition: opacity .32s .46s; opacity: 0 }
+  .captured {
+    display: grid;
+    justify-items: center;
+    align-items: center;
+    gap: 5px;
+    bottom: 10%;
+    animation: seal .45s .75s ease-out both;
+    color: #ffdf57;
+    font: clamp(26px,4vw,56px)/1 var(--pixel);
+    paint-order: stroke fill;
+    -webkit-text-stroke: .13em var(--ink);
+    filter: drop-shadow(0 3px 0 var(--ink));
+  }
+  .captured svg { height: clamp(35px, 14cqh, 90px); width: auto }
+  .won .ally .sprite { animation: cheer .45s .76s ease-in-out 2 }
+  .won .vs { opacity: 0; transition: opacity .22s .48s }
+  .celebration { display: block; inset: 0; overflow: hidden; z-index: 2 }
+  .celebration i {
+    position: absolute;
+    top: -30px;
+    left: var(--x);
+    animation: shower var(--duration) var(--delay) linear both;
+  }
+  .celebration i:empty { width: 9px; height: 15px; background: #ffe245; border: 1px solid #6d481e77 }
+  .celebration i:empty:nth-child(2n) { background: #ff7166 }
+  .celebration i:empty:nth-child(3n) { background: #63e4f2 }
+  .celebration i:empty:nth-child(5n) { background: #cc99ff }
+  .listen[aria-pressed=true] .pixel { animation: talking .85s ease-in-out infinite alternate }
+  .answer:disabled { animation: reconsider .29s ease-out }
+  .result .icon-star { animation: reward .58s ease-out both }
+  .hearts span { animation: appear .24s ease-out both }
+  .hearts span:nth-child(2n) { animation-delay: .07s }
+  .hearts span.removed, .hearts span.added { animation-delay: .18s }
+}
+@keyframes arrival {
+  from { transform: translateX(calc(-70% * var(--dir))); opacity: .25 }
+  to { transform: translateX(0); opacity: 1 }
+}
+@keyframes projectile {
+  0% { opacity: 0; transform: translate(10%, 0) }
+  30% { opacity: 1; transform: translate(25%, -70%) }
+  82% { opacity: 1 }
+  100% { opacity: 0; transform: translate(94%, 0) }
+}
+@keyframes restore {
+  0% { transform: translateY(95%) scale(.6); opacity: 0 }
+  30% { opacity: 1 }
+  100% { transform: translateY(-165%) scale(1.13); opacity: 0 }
+}
+@keyframes caught {
+  from { scale: 1.12; opacity: 1 }
+  to { scale: .13; opacity: 0; translate: 0 15% }
+}
+@keyframes seal {
+  from { opacity: 0; transform: scale(.2) rotate(-17deg) }
+  to { opacity: 1; transform: scale(1) rotate(0) }
+}
+@keyframes cheer {
+  0%, 100% { translate: 0 0 }
+  50% { translate: 0 -12% }
+}
+@keyframes shower {
+  0% { transform: translate(0,0) rotate(0); opacity: 1 }
+  80% { opacity: 1 }
+  100% { transform: translate(var(--sway), calc(100cqh + 32px)) rotate(460deg); opacity: 0 }
+}
+@keyframes talking { to { transform: scale(.78) } }
+@keyframes reconsider {
+  25% { translate: -4px 0 }
+  65% { translate: 4px 0 }
+}
+@keyframes reward {
+  from { transform: rotate(-110deg) scale(.5) }
+  to { transform: rotate(0) scale(1) }
+}
+@keyframes appear { from { scale: .62 } to { scale: 1 } }

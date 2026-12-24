@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Pixel } from './Pixel'
 import type { Creature } from './team'
 import type { Problem } from './game'
@@ -18,8 +18,9 @@ interface FighterProps {
   move: 'attack' | 'hit' | 'heal' | 'idle'
   change: number
   defeated?: boolean
+  discovered?: boolean
 }
-function Fighter({ ally, creature, hp, max, rank, move, change, defeated }: FighterProps) {
+function Fighter({ ally, creature, hp, max, rank, move, change, defeated, discovered }: FighterProps) {
   return <div className={`fighter ${ally ? 'ally' : 'opponent'} move-${move}${defeated ? ' defeated' : ''}`}>
     <div className="badge">
       <div className="fighter-top">
@@ -42,6 +43,13 @@ function Fighter({ ally, creature, hp, max, rank, move, change, defeated }: Figh
         <Sprite creature={creature} facing={ally ? 'right' : 'left'}/>
       </div>
       {move === 'hit' && <div key={hp} className="burst" aria-hidden="true" />}
+      {move === 'heal' && <div className="healing" aria-hidden="true">
+        <Pixel name="heart" size={29}/><Pixel name="heart" size={38}/><Pixel name="heart" size={25}/>
+      </div>}
+      {defeated && <div className="captured" aria-hidden="true">
+        <Pixel name="star" size={74}/>
+        <span>{discovered ? 'Capturé !' : 'Bravo !'}</span>
+      </div>}
       {change !== 0 && <span key={-hp - 1} className={`damage ${change > 0 ? 'positive' : ''}`} aria-hidden="true">
         {change > 0 ? '+' : '−'}{Math.abs(change)}
       </span>}
@@ -50,9 +58,19 @@ function Fighter({ ally, creature, hp, max, rank, move, change, defeated }: Figh
 }
 
 export type Phase = 'question' | 'success' | 'counter'
+
+function Celebration() {
+  return <div className="celebration" aria-hidden="true">
+    {Array.from({length: 32}, (_,i) => <i key={i} style={{
+      '--x': ((i * 43) % 99) + '%', '--delay': (0.62 + (i * 0.13) % 0.8) + 's',
+      '--sway': ((i * 37) % 165 - 80) + 'px', '--duration': (1.3 + i % 5 * .18) + 's',
+    } as CSSProperties}>{i % 4 === 0 && <Pixel name="star" size={24}/>}</i>)}
+  </div>
+}
 interface ArenaProps {
   partner: Creature
   opponent: Creature
+  discovered: boolean
   maxHealth: number
   enemyHealth: number
   rank: number
@@ -61,7 +79,7 @@ interface ArenaProps {
   phase: Phase
 }
 
-export function Arena({ partner, opponent, maxHealth, enemyHealth, rank, problems, turn, phase }: ArenaProps) {
+export function Arena({ partner, opponent, discovered, maxHealth, enemyHealth, rank, problems, turn, phase }: ArenaProps) {
   const p = problems[turn]
   const healing = p.kind === 'heal' || p.kind === 'fraction'
   const counter = phase === 'counter'
@@ -81,14 +99,18 @@ export function Arena({ partner, opponent, maxHealth, enemyHealth, rank, problem
 
   return <div className={multiple ? 'arena multiple' : 'arena'} aria-label="Le terrain de combat">
     <div className="floating-leaves" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <i key={index} />)}</div>
-    <div className="battle">
+    <div className={`battle${enemyHp === 0 ? ' won' : ''}${turn === 0 && phase === 'question' ? ' entering' : ''}`}>
       <Fighter ally creature={partner} hp={allyHp} max={maxHealth} rank={rank}
         move={counter ? 'hit' : attacking ? healing ? 'heal' : 'attack' : 'idle'}
         change={counter ? allyHp - maxHealth : attacking && healing ? change : 0} />
       <div className="vs" aria-hidden="true"><Pixel name="sparkle" size={23}/><b>VS</b><Pixel name="sparkle" size={15}/></div>
-      <Fighter creature={opponent} hp={enemyHp} max={enemyHealth} rank={rank} defeated={enemyHp === 0}
+      <Fighter creature={opponent} hp={enemyHp} max={enemyHealth} rank={rank} defeated={enemyHp === 0} discovered={discovered}
         move={counter ? 'attack' : attacking && !healing ? 'hit' : 'idle'}
         change={attacking && !healing ? change : 0} />
+      {phase !== 'question' && !healing && <div className={`shot${counter ? ' back' : ''}`} key={phase + strike} aria-hidden="true">
+        <div><Pixel name={counter ? opponent.element : partner.element} size={44}/></div>
+      </div>}
     </div>
+    {enemyHp === 0 && <Celebration/>}
   </div>
 }

@@ -1,6 +1,21 @@
 const ink = '#23233f'
 
 const art = {
+  speaker: <>
+    <path d="M1 6h4V4h2V2h2V1h3v18H9v-1H7v-2H5v-2H1Z"/>
+    <path fill="#66bffa" d="M3 8h3V6h2V5h2v10H8v-1H6v-2H3Z"/>
+    <path d="M13 6h2v2h1v4h-1v2h-2v-2h1V8h-1zm3-3h2v2h1v2h1v6h-1v2h-1v2h-2v-3h1v-2h1V8h-1V6h-1Z"/>
+  </>,
+  stop: <><path d="M2 2h16v16H2Z"/><path fill="#e65550" d="M4 4h12v12H4Z"/></>,
+  disk: <>
+    <path d="M1 1h15v2h2v2h1v14H1Z"/>
+    <path fill="#6299e7" d="M3 3h12v2h2v12H3Z"/>
+    <path d="M5 2h10v6H5zm0 8h10v8H5Z"/>
+    <path fill="#fffbed" d="M7 2h6v4H7zm0 10h6v5H7Z"/>
+    <path d="M10 3h2v3h-2z"/>
+  </>,
+  download: <path d="M8 1h4v8h2V7h3v3h-2v2h-2v2h-2v2H9v-2H7v-2H5v-2H3V7h3v2h2ZM1 14h3v3h12v-3h3v6H1Z"/>,
+  upload: <path d="M8 16h4V8h2v2h3V7h-2V5h-2V3h-2V1H9v2H7v2H5v2H3v3h3V8h2ZM1 14h3v3h12v-3h3v6H1Z"/>,
   star: <>
     <path d="M8 0h4v3h2v3h6v5h-2v2h-2v3h1v4h-4v-1h-2v-1H9v1H7v1H3v-4h1v-3H2v-2H0V6h6V3h2Z" />
     <path fill="#ff981a" d="M9 2h2v3h1v3h6v2h-2v2h-2v3h1v3h-2v-1h-2v-1H9v1H7v1H5v-3h1v-3H4v-2H2V8h6V5h1Z" />
